@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Star } from "lucide-react";
+import { Star, Play, Tv } from "lucide-react";
 import { getDetail } from "@/lib/tmdb.functions";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+
 
 export const Route = createFileRoute("/title/$mediaType/$id")({
   head: () => ({
@@ -67,8 +69,53 @@ function DetailPage() {
             ))}
           </div>
           <p className="mt-5 leading-relaxed text-muted-foreground">{data.overview}</p>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            {data.trailerUrl && (
+              <Button asChild size="lg">
+                <a href={data.trailerUrl} target="_blank" rel="noreferrer">
+                  <Play className="size-4 fill-current" />
+                  Play trailer
+                </a>
+              </Button>
+            )}
+            {data.watch.link && (
+              <Button asChild size="lg" variant="secondary">
+                <a href={data.watch.link} target="_blank" rel="noreferrer">
+                  <Tv className="size-4" />
+                  Where to watch
+                </a>
+              </Button>
+            )}
+          </div>
+
+          {data.watch.providers.length > 0 && (
+            <div className="mt-6">
+              <h2 className="text-sm uppercase tracking-widest text-muted-foreground">
+                Available on{data.watch.region ? ` (${data.watch.region})` : ""}
+              </h2>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {data.watch.providers.map((p, i) => (
+                  <a
+                    key={`${p.id}-${p.kind}-${i}`}
+                    href={data.watch.link ?? "#"}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm transition-colors hover:border-primary"
+                  >
+                    {p.logo && <img src={p.logo} alt={p.name} className="size-7 rounded" loading="lazy" />}
+                    <span>
+                      {p.name}
+                      <span className="ml-2 text-xs text-muted-foreground">{p.kind}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
 
       {data.cast.length > 0 && (
         <section className="mt-12 px-4 md:px-8">

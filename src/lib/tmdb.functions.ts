@@ -109,15 +109,41 @@ export const getGenres = createServerFn({ method: "GET" })
 export const getDetail = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ mediaType: z.enum(["movie", "tv"]), id: z.number() }).parse(d))
   .handler(async ({ data }) => {
+    type Provider = { provider_id: number; provider_name: string; logo_path?: string | null };
     const raw = await tmdb<
       RawItem & {
         genres?: { id: number; name: string }[];
         runtime?: number;
         number_of_seasons?: number;
         tagline?: string;
+        homepage?: string;
         credits?: { cast?: { id: number; name: string; character?: string; profile_path?: string | null }[] };
+        videos?: { results?: { key: string; site: string; type: string; official?: boolean; name: string }[] };
+        "watch/providers"?: {
+          results?: Record<
+            string,
+            { link?: string; flatrate?: Provider[]; rent?: Provider[]; buy?: Provider[]; ads?: Provider[]; free?: Provider[] }
+          >;
+        };
       }
-    >(`/${data.mediaType}/${data.id}`, { append_to_response: "credits" });
+    >(`/${data.mediaType}/${data.id}`, { append_to_response: "credits,videos,watch/providers" });
+
+    const vids = raw.videos?.results ?? [];
+    const trailer =
+      vids.find((v) => v.site === "YouTube" && v.type === "Trailer" && v.official) ||
+      vids.find((v) => v.site === "YouTube" && v.type === "Trailer") ||
+      vids.find((v) => v.site === "YouTube" && v.type === "Teaser");
+
+    const regions = raw["watch/providers"]?.results ?? {};
+    const region = regions["US"] ? "US" : Object.keys(regions)[0];
+    const wp = region ? regions[region] : undefined;
+    const dedupe = (list: Provider[] | undefined, kind: string) =>
+      (list ?? []).map((p) => ({
+        id: p.provider_id,
+        name: p.provider_name,
+        logo: img(p.logo_path, "w92"),
+        kind,
+      }));
 
     return {
       ...normalize(raw, data.mediaType),
@@ -125,6 +151,18 @@ export const getDetail = createServerFn({ method: "GET" })
       genres: raw.genres?.map((g) => g.name) ?? [],
       runtime: raw.runtime ?? null,
       seasons: raw.number_of_seasons ?? null,
+      trailerUrl: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
+      watch: {
+        region: region ?? null,
+        link: wp?.link ?? raw.homepage ?? null,
+        providers: [
+          ...dedupe(wp?.flatrate, "Stream"),
+          ...dedupe(wp?.free, "Free"),
+          ...dedupe(wp?.ads, "Free with ads"),
+          ...dedupe(wp?.rent, "Rent"),
+          ...dedupe(wp?.buy, "Buy"),
+        ],
+      },
       cast:
         raw.credits?.cast?.slice(0, 12).map((c) => ({
           id: c.id,
@@ -134,3 +172,4 @@ export const getDetail = createServerFn({ method: "GET" })
         })) ?? [],
     };
   });
+
