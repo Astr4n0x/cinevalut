@@ -14,6 +14,7 @@ import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SeriesRouteImport } from './routes/series'
 import { Route as TitleMediaTypeIdRouteImport } from './routes/title.$mediaType.$id'
+import { Route as WatchMediaTypeIdRouteImport } from './routes/watch.$mediaType.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const TitleMediaTypeIdRoute = TitleMediaTypeIdRouteImport.update({
   path: '/title/$mediaType/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WatchMediaTypeIdRoute = WatchMediaTypeIdRouteImport.update({
+  id: '/watch/$mediaType/$id',
+  path: '/watch/$mediaType/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/title/$mediaType/$id': typeof TitleMediaTypeIdRoute
+  '/watch/$mediaType/$id': typeof WatchMediaTypeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/title/$mediaType/$id': typeof TitleMediaTypeIdRoute
+  '/watch/$mediaType/$id': typeof WatchMediaTypeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,12 +70,25 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/title/$mediaType/$id': typeof TitleMediaTypeIdRoute
+  '/watch/$mediaType/$id': typeof WatchMediaTypeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/movies' | '/search' | '/series' | '/title/$mediaType/$id'
+  fullPaths:
+    | '/'
+    | '/movies'
+    | '/search'
+    | '/series'
+    | '/title/$mediaType/$id'
+    | '/watch/$mediaType/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/movies' | '/search' | '/series' | '/title/$mediaType/$id'
+  to:
+    | '/'
+    | '/movies'
+    | '/search'
+    | '/series'
+    | '/title/$mediaType/$id'
+    | '/watch/$mediaType/$id'
   id:
     | '__root__'
     | '/'
@@ -75,6 +96,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/series'
     | '/title/$mediaType/$id'
+    | '/watch/$mediaType/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -83,6 +105,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SeriesRoute: typeof SeriesRoute
   TitleMediaTypeIdRoute: typeof TitleMediaTypeIdRoute
+  WatchMediaTypeIdRoute: typeof WatchMediaTypeIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -122,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TitleMediaTypeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/watch/$mediaType/$id': {
+      id: '/watch/$mediaType/$id'
+      path: '/watch/$mediaType/$id'
+      fullPath: '/watch/$mediaType/$id'
+      preLoaderRoute: typeof WatchMediaTypeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -131,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SeriesRoute: SeriesRoute,
   TitleMediaTypeIdRoute: TitleMediaTypeIdRoute,
+  WatchMediaTypeIdRoute: WatchMediaTypeIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

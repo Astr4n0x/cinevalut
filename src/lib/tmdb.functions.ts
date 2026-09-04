@@ -173,3 +173,23 @@ export const getDetail = createServerFn({ method: "GET" })
     };
   });
 
+export const getTvSeasons = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.object({ id: z.number() }).parse(d))
+  .handler(async ({ data }) => {
+    type SeasonRaw = {
+      id: number;
+      season_number: number;
+      name: string;
+      episode_count: number;
+      air_date?: string | null;
+    };
+    const raw = await tmdb<{ seasons?: SeasonRaw[] }>(`/tv/${data.id}`);
+    return (raw.seasons ?? [])
+      .filter((s) => s.season_number > 0)
+      .map((s) => ({
+        number: s.season_number,
+        name: s.name,
+        episodeCount: s.episode_count,
+      }));
+  });
+

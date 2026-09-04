@@ -5,13 +5,13 @@ import { MediaRow } from "@/components/MediaRow";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "CineVault — Movies & Series Discovery" },
+      { title: "CineVault - Movies & Series Discovery" },
       {
         name: "description",
         content:
           "Browse trending movies and TV series, explore every genre and find your next watch on CineVault.",
       },
-      { property: "og:title", content: "CineVault — Movies & Series Discovery" },
+      { property: "og:title", content: "CineVault - Movies & Series Discovery" },
       {
         property: "og:description",
         content: "Trending films, top-rated series and every genre in one dark, cinematic library.",
