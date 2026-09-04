@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Star } from "lucide-react";
+import { Star, Play, Tv } from "lucide-react";
 import { getDetail } from "@/lib/tmdb.functions";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+
 
 export const Route = createFileRoute("/title/$mediaType/$id")({
   head: () => ({
