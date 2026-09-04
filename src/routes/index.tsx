@@ -1,24 +1,42 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { HeroCarousel } from "@/components/HeroCarousel";
+import { MediaRow } from "@/components/MediaRow";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "CineVault — Movies & Series Discovery" },
+      {
+        name: "description",
+        content:
+          "Browse trending movies and TV series, explore every genre and find your next watch on CineVault.",
+      },
+      { property: "og:title", content: "CineVault — Movies & Series Discovery" },
+      {
+        property: "og:description",
+        content: "Trending films, top-rated series and every genre in one dark, cinematic library.",
+      },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="pb-16">
+      <HeroCarousel />
+      <div className="-mt-8 relative z-10">
+        <MediaRow title="Popular Movies" mediaType="movie" path="/movie/popular" />
+        <MediaRow title="Popular Series" mediaType="tv" path="/tv/popular" />
+        <MediaRow title="Top Rated Movies" mediaType="movie" path="/movie/top_rated" />
+        <MediaRow title="Action" mediaType="movie" path="/discover/movie" genreId={28} />
+        <MediaRow title="Comedy" mediaType="movie" path="/discover/movie" genreId={35} />
+        <MediaRow title="Horror" mediaType="movie" path="/discover/movie" genreId={27} />
+        <MediaRow title="Animation" mediaType="movie" path="/discover/movie" genreId={16} />
+        <MediaRow title="Drama Series" mediaType="tv" path="/discover/tv" genreId={18} />
+        <MediaRow title="Sci-Fi & Fantasy Series" mediaType="tv" path="/discover/tv" genreId={10765} />
+        <MediaRow title="On The Air" mediaType="tv" path="/tv/on_the_air" />
+      </div>
     </div>
   );
 }
