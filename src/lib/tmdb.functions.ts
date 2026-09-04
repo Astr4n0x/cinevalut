@@ -1,0 +1,136 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+const BASE = "https://api.themoviedb.org/3";
+
+async function tmdb<T>(path: string, params: Record<string, string | number | undefined> = {}) {
+  const key = process.env["TMDB_API_KEY"];
+  if (!key) throw new Error("TMDB_API_KEY is not configured");
+
+  const url = new URL(BASE + path);
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
+  }
+
+  const headers: Record<string, string> = { accept: "application/json" };
+  // TMDB supports both v3 api_key and v4 bearer tokens.
+  if (key.startsWith("ey")) headers["Authorization"] = `Bearer ${key}`;
+  else url.searchParams.set("api_key", key);
+
+  const res = await fetch(url.toString(), { headers });
+  if (!res.ok) throw new Error(`TMDB request failed (${res.status})`);
+  return (await res.json()) as T;
+}
+
+export type MediaType = "movie" | "tv";
+
+export type MediaItem = {
+  id: number;
+  mediaType: MediaType;
+  title: string;
+  overview: string;
+  poster: string | null;
+  backdrop: string | null;
+  rating: number;
+  year: string;
+};
+
+type RawItem = {
+  id: number;
+  title?: string;
+  name?: string;
+  overview?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  vote_average?: number;
+  release_date?: string;
+  first_air_date?: string;
+  media_type?: string;
+};
+
+const img = (p: string | null | undefined, size: string) =>
+  p ? `https://image.tmdb.org/t/p/${size}${p}` : null;
+
+function normalize(raw: RawItem, fallback: MediaType): MediaItem {
+  const mediaType: MediaType = raw.media_type === "tv" || raw.media_type === "movie" ? raw.media_type : fallback;
+  const date = raw.release_date || raw.first_air_date || "";
+  return {
+    id: raw.id,
+    mediaType,
+    title: raw.title || raw.name || "Untitled",
+    overview: raw.overview || "",
+    poster: img(raw.poster_path, "w500"),
+    backdrop: img(raw.backdrop_path, "original"),
+    rating: Math.round((raw.vote_average || 0) * 10) / 10,
+    year: date ? date.slice(0, 4) : "",
+  };
+}
+
+const listSchema = z.object({
+  mediaType: z.enum(["movie", "tv"]),
+  path: z.string(),
+  page: z.number().optional(),
+  genreId: z.number().optional(),
+  query: z.string().optional(),
+});
+
+export const getList = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => listSchema.parse(d))
+  .handler(async ({ data }) => {
+    const { mediaType, path, page = 1, genreId, query } = data;
+    const res = await tmdb<{ results: RawItem[]; total_pages: number }>(path, {
+      page,
+      with_genres: genreId,
+      query,
+      include_adult: "false",
+      sort_by: path.includes("discover") ? "popularity.desc" : undefined,
+    });
+    return {
+      items: res.results.filter((r) => r.poster_path || r.backdrop_path).map((r) => normalize(r, mediaType)),
+      totalPages: Math.min(res.total_pages ?? 1, 500),
+    };
+  });
+
+export const getTrending = createServerFn({ method: "GET" }).handler(async () => {
+  const res = await tmdb<{ results: RawItem[] }>("/trending/all/week");
+  return res.results
+    .filter((r) => r.backdrop_path && (r.media_type === "movie" || r.media_type === "tv"))
+    .slice(0, 8)
+    .map((r) => normalize(r, "movie"));
+});
+
+export const getGenres = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.object({ mediaType: z.enum(["movie", "tv"]) }).parse(d))
+  .handler(async ({ data }) => {
+    const res = await tmdb<{ genres: { id: number; name: string }[] }>(`/genre/${data.mediaType}/list`);
+    return res.genres;
+  });
+
+export const getDetail = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.object({ mediaType: z.enum(["movie", "tv"]), id: z.number() }).parse(d))
+  .handler(async ({ data }) => {
+    const raw = await tmdb<
+      RawItem & {
+        genres?: { id: number; name: string }[];
+        runtime?: number;
+        number_of_seasons?: number;
+        tagline?: string;
+        credits?: { cast?: { id: number; name: string; character?: string; profile_path?: string | null }[] };
+      }
+    >(`/${data.mediaType}/${data.id}`, { append_to_response: "credits" });
+
+    return {
+      ...normalize(raw, data.mediaType),
+      tagline: raw.tagline || "",
+      genres: raw.genres?.map((g) => g.name) ?? [],
+      runtime: raw.runtime ?? null,
+      seasons: raw.number_of_seasons ?? null,
+      cast:
+        raw.credits?.cast?.slice(0, 12).map((c) => ({
+          id: c.id,
+          name: c.name,
+          character: c.character ?? "",
+          photo: img(c.profile_path, "w300"),
+        })) ?? [],
+    };
+  });
