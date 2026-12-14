@@ -75,7 +75,7 @@ const listSchema = z.object({
 });
 
 export const getList = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => listSchema.parse(d))
+  .validator((d: unknown) => listSchema.parse(d))
   .handler(async ({ data }) => {
     const { mediaType, path, page = 1, genreId, query } = data;
     const res = await tmdb<{ results: RawItem[]; total_pages: number }>(path, {
@@ -100,14 +100,16 @@ export const getTrending = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 export const getGenres = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ mediaType: z.enum(["movie", "tv"]) }).parse(d))
+  .validator((d: unknown) => z.object({ mediaType: z.enum(["movie", "tv"]) }).parse(d))
   .handler(async ({ data }) => {
     const res = await tmdb<{ genres: { id: number; name: string }[] }>(`/genre/${data.mediaType}/list`);
     return res.genres;
   });
 
 export const getDetail = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ mediaType: z.enum(["movie", "tv"]), id: z.number() }).parse(d))
+  .validator((d: unknown) =>
+    z.object({ mediaType: z.enum(["movie", "tv"]), id: z.number() }).parse(d),
+  )
   .handler(async ({ data }) => {
     type Provider = { provider_id: number; provider_name: string; logo_path?: string | null };
     const raw = await tmdb<
@@ -174,7 +176,7 @@ export const getDetail = createServerFn({ method: "GET" })
   });
 
 export const getTvSeasons = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ id: z.number() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.number() }).parse(d))
   .handler(async ({ data }) => {
     type SeasonRaw = {
       id: number;
