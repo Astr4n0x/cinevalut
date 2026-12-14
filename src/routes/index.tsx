@@ -25,7 +25,7 @@ function Index() {
   return (
     <div className="pb-16">
       <HeroCarousel />
-      <div className="-mt-8 relative z-10">
+      <div className="relative z-10 -mt-4">
         <MediaRow title="Popular Movies" mediaType="movie" path="/movie/popular" />
         <MediaRow title="Popular Series" mediaType="tv" path="/tv/popular" />
         <MediaRow title="Top Rated Movies" mediaType="movie" path="/movie/top_rated" />
@@ -34,7 +34,12 @@ function Index() {
         <MediaRow title="Horror" mediaType="movie" path="/discover/movie" genreId={27} />
         <MediaRow title="Animation" mediaType="movie" path="/discover/movie" genreId={16} />
         <MediaRow title="Drama Series" mediaType="tv" path="/discover/tv" genreId={18} />
-        <MediaRow title="Sci-Fi & Fantasy Series" mediaType="tv" path="/discover/tv" genreId={10765} />
+        <MediaRow
+          title="Sci-Fi & Fantasy Series"
+          mediaType="tv"
+          path="/discover/tv"
+          genreId={10765}
+        />
         <MediaRow title="On The Air" mediaType="tv" path="/tv/on_the_air" />
       </div>
     </div>

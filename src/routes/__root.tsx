@@ -79,7 +79,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "CineVault - Movies & Series Discovery" },
-      { name: "description", content: "Discover trending movies and TV series across every genre." },
+      {
+        name: "description",
+        content: "Discover trending movies and TV series across every genre.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -122,12 +125,36 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SiteHeader />
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <footer className="border-t border-border/60 px-4 py-8 text-center text-xs text-muted-foreground md:px-8">
-        Data provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
-      </footer>
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader />
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <main className="flex-1">
+          <Outlet />
+        </main>
+        <footer className="border-t border-white/[0.06] bg-background/80 px-4 py-10 md:px-8">
+          <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-6 sm:flex-row">
+            <div className="flex items-center gap-3">
+              <span className="font-display text-2xl tracking-widest text-gold">CINEVAULT</span>
+              <span className="h-4 w-px bg-border" />
+              <span className="text-xs text-muted-foreground">Curated Cinema &amp; Series</span>
+            </div>
+            <nav className="flex items-center gap-6 text-xs font-medium text-muted-foreground">
+              <Link to="/" className="transition-colors hover:text-foreground">
+                Home
+              </Link>
+              <Link to="/movies" className="transition-colors hover:text-foreground">
+                Movies
+              </Link>
+              <Link to="/series" className="transition-colors hover:text-foreground">
+                Series
+              </Link>
+            </nav>
+            <p className="text-center text-xs text-muted-foreground sm:text-right">
+              Metadata &amp; imagery provided by TMDB. Not endorsed or certified by TMDB.
+            </p>
+          </div>
+        </footer>
+      </div>
     </QueryClientProvider>
   );
 }
