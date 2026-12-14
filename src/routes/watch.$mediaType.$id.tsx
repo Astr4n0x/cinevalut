@@ -41,6 +41,38 @@ type FullscreenElement = HTMLDivElement & {
   webkitRequestFullscreen?: () => Promise<void> | void;
 };
 
+type LockableOrientation = ScreenOrientation & {
+  lock?: (orientation: "landscape" | "portrait" | "any" | "natural") => Promise<void>;
+  unlock?: () => void;
+};
+
+function isMobileOrTouchDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 1024;
+}
+
+async function lockLandscapeOrientation(): Promise<boolean> {
+  try {
+    const orientation = window.screen?.orientation as LockableOrientation | undefined;
+    if (orientation?.lock) {
+      await orientation.lock("landscape");
+      return true;
+    }
+  } catch {
+    // Orientation lock is unsupported or blocked on desktop, iOS Safari, or some WebViews.
+  }
+  return false;
+}
+
+function unlockOrientation(): void {
+  try {
+    const orientation = window.screen?.orientation as LockableOrientation | undefined;
+    orientation?.unlock?.();
+  } catch {
+    // Ignore orientation unlock errors.
+  }
+}
+
 export const Route = createFileRoute("/watch/$mediaType/$id")({
   validateSearch: (search: Record<string, unknown>): { server?: string | undefined } => ({
     server:
@@ -92,9 +124,11 @@ function PlayerPage() {
   const [blockRedirects, setBlockRedirects] = useState(true);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
+  const [isPortraitMobile, setIsPortraitMobile] = useState(false);
 
   const playerWrapperRef = useRef<HTMLDivElement>(null);
   const isFullscreen = isNativeFullscreen || isPseudoFullscreen;
+  const isRotatedPseudoFullscreen = isPseudoFullscreen && isPortraitMobile;
 
   // Sync from URL search param or hydrate preferred server from localStorage after mount.
   useEffect(() => {
@@ -156,12 +190,51 @@ function PlayerPage() {
     return () => window.clearTimeout(timer);
   }, [embedUrl, reloadKey]);
 
-  // Sync native browser fullscreen state (including Escape exits).
+  // Track whether mobile viewport is portrait so pseudo-fullscreen can rotate to landscape.
+  useEffect(() => {
+    const updateOrientationState = () => {
+      setIsPortraitMobile(isMobileOrTouchDevice() && window.innerHeight > window.innerWidth);
+    };
+    updateOrientationState();
+    window.addEventListener("resize", updateOrientationState);
+    window.addEventListener("orientationchange", updateOrientationState);
+    return () => {
+      window.removeEventListener("resize", updateOrientationState);
+      window.removeEventListener("orientationchange", updateOrientationState);
+    };
+  }, []);
+
+  // Prevent background page scroll while pseudo-fullscreen overlay is active.
+  useEffect(() => {
+    if (!isPseudoFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isPseudoFullscreen]);
+
+  // Release any orientation lock if the user navigates away while fullscreen is active.
+  useEffect(() => {
+    return () => {
+      unlockOrientation();
+    };
+  }, []);
+
+  // Sync native browser fullscreen state (including Escape exits and iframe fullscreen triggers).
   useEffect(() => {
     const onFullscreenChange = () => {
-      const active = Boolean(getFullscreenElement());
+      const fsElement = getFullscreenElement();
+      const active = Boolean(fsElement);
       setIsNativeFullscreen(active);
-      if (active) setIsPseudoFullscreen(false);
+      if (active) {
+        setIsPseudoFullscreen(false);
+        if (fsElement !== playerWrapperRef.current && isMobileOrTouchDevice()) {
+          void lockLandscapeOrientation();
+        }
+      } else {
+        unlockOrientation();
+      }
     };
 
     document.addEventListener("fullscreenchange", onFullscreenChange);
@@ -181,30 +254,54 @@ function PlayerPage() {
       } catch {
         setIsNativeFullscreen(false);
       }
+      unlockOrientation();
       return;
     }
 
     if (isPseudoFullscreen) {
       setIsPseudoFullscreen(false);
+      unlockOrientation();
       return;
     }
 
     const wrapper = playerWrapperRef.current as FullscreenElement | null;
     if (!wrapper) return;
 
+    const mobile = isMobileOrTouchDevice();
+
     try {
       if (wrapper.requestFullscreen) {
         await wrapper.requestFullscreen();
-        return;
-      }
-      if (wrapper.webkitRequestFullscreen) {
+      } else if (wrapper.webkitRequestFullscreen) {
         await wrapper.webkitRequestFullscreen();
+      } else {
+        setIsPseudoFullscreen(true);
+        if (mobile) void lockLandscapeOrientation();
         return;
       }
+
+      if (mobile) {
+        const locked = await lockLandscapeOrientation();
+        // If native orientation lock is unsupported while still portrait on mobile,
+        // switch to CSS-rotated landscape pseudo-fullscreen so the video fills landscape.
+        if (!locked && window.innerHeight > window.innerWidth) {
+          try {
+            if (doc.exitFullscreen) await doc.exitFullscreen();
+            else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+          } catch {
+            // Ignore exit failure.
+          }
+          setIsNativeFullscreen(false);
+          setIsPseudoFullscreen(true);
+        }
+      }
+      return;
     } catch {
       // Fall back to CSS viewport fullscreen when native Fullscreen API is blocked.
     }
+
     setIsPseudoFullscreen(true);
+    if (mobile) void lockLandscapeOrientation();
   }, [isPseudoFullscreen]);
 
   // Keyboard shortcuts: Escape exits fallback fullscreen; F toggles fullscreen.
@@ -277,8 +374,8 @@ function PlayerPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 py-6 md:px-8 md:py-8">
-      <div className="mb-4 flex items-center justify-between gap-4">
+    <div className="mx-auto max-w-[1600px] overflow-x-clip px-4 py-3 sm:py-6 md:px-8 md:py-8">
+      <div className="mb-3 flex items-center justify-between gap-4 sm:mb-4">
         <Link
           to="/title/$mediaType/$id"
           params={{ mediaType, id }}
@@ -294,19 +391,19 @@ function PlayerPage() {
         )}
       </div>
 
-      <div className={cn("flex flex-col gap-8", !isTheater && "lg:flex-row")}>
+      <div className={cn("flex flex-col gap-6 md:gap-8", !isTheater && "lg:flex-row")}>
         {/* Main Column (Player + Server Switcher + Details) */}
-        <div className={cn("flex-1 w-full", !isTheater && "lg:max-w-[1100px]")}>
+        <div className="min-w-0 w-full flex-1">
           {/* Video Frame Wrapper */}
           <div
             ref={playerWrapperRef}
             className={cn(
-              "relative w-full overflow-hidden bg-black shadow-lg ring-1 ring-border [&:fullscreen]:h-full [&:fullscreen]:w-full [&:fullscreen]:rounded-none [&:fullscreen]:ring-0",
-              isPseudoFullscreen
-                ? "fixed inset-0 z-[100] h-screen w-screen rounded-none ring-0"
-                : isTheater
-                  ? "aspect-video max-h-[80vh] rounded-xl"
-                  : "aspect-video rounded-xl",
+              "relative overflow-hidden bg-black shadow-lg [&:fullscreen]:fixed [&:fullscreen]:inset-0 [&:fullscreen]:mx-0 [&:fullscreen]:h-full [&:fullscreen]:w-full [&:fullscreen]:max-w-none [&:fullscreen]:rounded-none [&:fullscreen]:ring-0 [&:-webkit-full-screen]:fixed [&:-webkit-full-screen]:inset-0 [&:-webkit-full-screen]:mx-0 [&:-webkit-full-screen]:h-full [&:-webkit-full-screen]:w-full [&:-webkit-full-screen]:max-w-none [&:-webkit-full-screen]:rounded-none [&:-webkit-full-screen]:ring-0",
+              isRotatedPseudoFullscreen
+                ? "fixed top-1/2 left-1/2 z-[100] h-[100dvw] w-[100dvh] -translate-x-1/2 -translate-y-1/2 rotate-90 rounded-none ring-0"
+                : isPseudoFullscreen
+                  ? "fixed inset-0 z-[100] h-[100dvh] w-[100dvw] rounded-none ring-0"
+                  : "-mx-4 aspect-video w-[calc(100%+2rem)] rounded-none ring-0 sm:mx-auto sm:w-full sm:max-w-[calc(85dvh*16/9)] sm:rounded-xl sm:ring-1 sm:ring-border",
             )}
           >
             <iframe
@@ -315,7 +412,7 @@ function PlayerPage() {
               className="h-full w-full border-0"
               sandbox={
                 blockRedirects
-                  ? "allow-scripts allow-same-origin allow-forms allow-presentation"
+                  ? "allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock"
                   : undefined
               }
               allowFullScreen
@@ -340,7 +437,7 @@ function PlayerPage() {
                 type="button"
                 onClick={() => void toggleFullscreen()}
                 aria-label="Exit fullscreen"
-                className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-3 py-1.5 text-xs font-medium text-white opacity-40 ring-1 ring-white/20 backdrop-blur-sm transition-opacity hover:opacity-100"
+                className="absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-3 py-1.5 text-xs font-medium text-white opacity-75 ring-1 ring-white/20 backdrop-blur-sm transition-opacity hover:opacity-100 sm:right-4 sm:top-4 sm:opacity-50"
               >
                 <Minimize2 className="size-3.5" />
                 Exit Fullscreen
