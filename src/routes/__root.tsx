@@ -148,6 +148,9 @@ function RootComponent() {
               <Link to="/series" className="transition-colors hover:text-foreground">
                 Series
               </Link>
+              <Link to="/anime" className="transition-colors hover:text-foreground">
+                Anime
+              </Link>
             </nav>
             <p className="text-center text-xs text-muted-foreground sm:text-right">
               Metadata &amp; imagery provided by TMDB. Not endorsed or certified by TMDB.

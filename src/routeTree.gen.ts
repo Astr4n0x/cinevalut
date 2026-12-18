@@ -13,6 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SeriesRouteImport } from './routes/series'
+import { Route as AnimeIndexRouteImport } from './routes/anime/index'
+import { Route as AnimeIdRouteImport } from './routes/anime/$id'
+import { Route as AnimeBrowseRouteImport } from './routes/anime/browse'
+import { Route as AnimeWatchIdRouteImport } from './routes/anime/watch.$id'
 import { Route as TitleMediaTypeIdRouteImport } from './routes/title.$mediaType.$id'
 import { Route as WatchMediaTypeIdRouteImport } from './routes/watch.$mediaType.$id'
 
@@ -36,6 +40,26 @@ const SeriesRoute = SeriesRouteImport.update({
   path: '/series',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnimeIndexRoute = AnimeIndexRouteImport.update({
+  id: '/anime/',
+  path: '/anime/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnimeIdRoute = AnimeIdRouteImport.update({
+  id: '/anime/$id',
+  path: '/anime/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnimeBrowseRoute = AnimeBrowseRouteImport.update({
+  id: '/anime/browse',
+  path: '/anime/browse',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnimeWatchIdRoute = AnimeWatchIdRouteImport.update({
+  id: '/anime/watch/$id',
+  path: '/anime/watch/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TitleMediaTypeIdRoute = TitleMediaTypeIdRouteImport.update({
   id: '/title/$mediaType/$id',
   path: '/title/$mediaType/$id',
@@ -52,6 +76,10 @@ export interface FileRoutesByFullPath {
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
+  '/anime/$id': typeof AnimeIdRoute
+  '/anime/browse': typeof AnimeBrowseRoute
+  '/anime/': typeof AnimeIndexRoute
+  '/anime/watch/$id': typeof AnimeWatchIdRoute
   '/title/$mediaType/$id': typeof TitleMediaTypeIdRoute
   '/watch/$mediaType/$id': typeof WatchMediaTypeIdRoute
 }
@@ -60,6 +88,10 @@ export interface FileRoutesByTo {
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
+  '/anime/$id': typeof AnimeIdRoute
+  '/anime/browse': typeof AnimeBrowseRoute
+  '/anime': typeof AnimeIndexRoute
+  '/anime/watch/$id': typeof AnimeWatchIdRoute
   '/title/$mediaType/$id': typeof TitleMediaTypeIdRoute
   '/watch/$mediaType/$id': typeof WatchMediaTypeIdRoute
 }
@@ -69,6 +101,10 @@ export interface FileRoutesById {
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
+  '/anime/$id': typeof AnimeIdRoute
+  '/anime/browse': typeof AnimeBrowseRoute
+  '/anime/': typeof AnimeIndexRoute
+  '/anime/watch/$id': typeof AnimeWatchIdRoute
   '/title/$mediaType/$id': typeof TitleMediaTypeIdRoute
   '/watch/$mediaType/$id': typeof WatchMediaTypeIdRoute
 }
@@ -79,6 +115,10 @@ export interface FileRouteTypes {
     | '/movies'
     | '/search'
     | '/series'
+    | '/anime/$id'
+    | '/anime/browse'
+    | '/anime/'
+    | '/anime/watch/$id'
     | '/title/$mediaType/$id'
     | '/watch/$mediaType/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -87,6 +127,10 @@ export interface FileRouteTypes {
     | '/movies'
     | '/search'
     | '/series'
+    | '/anime/$id'
+    | '/anime/browse'
+    | '/anime'
+    | '/anime/watch/$id'
     | '/title/$mediaType/$id'
     | '/watch/$mediaType/$id'
   id:
@@ -95,6 +139,10 @@ export interface FileRouteTypes {
     | '/movies'
     | '/search'
     | '/series'
+    | '/anime/$id'
+    | '/anime/browse'
+    | '/anime/'
+    | '/anime/watch/$id'
     | '/title/$mediaType/$id'
     | '/watch/$mediaType/$id'
   fileRoutesById: FileRoutesById
@@ -104,6 +152,10 @@ export interface RootRouteChildren {
   MoviesRoute: typeof MoviesRoute
   SearchRoute: typeof SearchRoute
   SeriesRoute: typeof SeriesRoute
+  AnimeIdRoute: typeof AnimeIdRoute
+  AnimeBrowseRoute: typeof AnimeBrowseRoute
+  AnimeIndexRoute: typeof AnimeIndexRoute
+  AnimeWatchIdRoute: typeof AnimeWatchIdRoute
   TitleMediaTypeIdRoute: typeof TitleMediaTypeIdRoute
   WatchMediaTypeIdRoute: typeof WatchMediaTypeIdRoute
 }
@@ -138,6 +190,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SeriesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/anime/': {
+      id: '/anime/'
+      path: '/anime'
+      fullPath: '/anime/'
+      preLoaderRoute: typeof AnimeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/anime/$id': {
+      id: '/anime/$id'
+      path: '/anime/$id'
+      fullPath: '/anime/$id'
+      preLoaderRoute: typeof AnimeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/anime/browse': {
+      id: '/anime/browse'
+      path: '/anime/browse'
+      fullPath: '/anime/browse'
+      preLoaderRoute: typeof AnimeBrowseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/anime/watch/$id': {
+      id: '/anime/watch/$id'
+      path: '/anime/watch/$id'
+      fullPath: '/anime/watch/$id'
+      preLoaderRoute: typeof AnimeWatchIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/title/$mediaType/$id': {
       id: '/title/$mediaType/$id'
       path: '/title/$mediaType/$id'
@@ -160,6 +240,10 @@ const rootRouteChildren: RootRouteChildren = {
   MoviesRoute: MoviesRoute,
   SearchRoute: SearchRoute,
   SeriesRoute: SeriesRoute,
+  AnimeIdRoute: AnimeIdRoute,
+  AnimeBrowseRoute: AnimeBrowseRoute,
+  AnimeIndexRoute: AnimeIndexRoute,
+  AnimeWatchIdRoute: AnimeWatchIdRoute,
   TitleMediaTypeIdRoute: TitleMediaTypeIdRoute,
   WatchMediaTypeIdRoute: WatchMediaTypeIdRoute,
 }

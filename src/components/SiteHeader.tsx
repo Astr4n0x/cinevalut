@@ -1,16 +1,19 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Clapperboard, Film, Home, Search, Tv, X } from "lucide-react";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Clapperboard, Film, Home, Search, Sparkles, Tv, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 
 const links = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/movies", label: "Movies", icon: Film },
-  { to: "/series", label: "Series", icon: Tv },
+  { to: "/", label: "Home", icon: Home, exact: true },
+  { to: "/movies", label: "Movies", icon: Film, exact: false },
+  { to: "/series", label: "Series", icon: Tv, exact: false },
+  { to: "/anime", label: "Anime", icon: Sparkles, exact: false },
 ] as const;
 
 export function SiteHeader() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isAnimeSection = pathname.startsWith("/anime");
   const [q, setQ] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -47,7 +50,7 @@ export function SiteHeader() {
             <Link
               key={l.to}
               to={l.to}
-              activeOptions={{ exact: l.to === "/" }}
+              activeOptions={{ exact: l.exact }}
               activeProps={{
                 className: "bg-primary text-primary-foreground shadow-sm",
               }}
@@ -65,7 +68,13 @@ export function SiteHeader() {
           className="relative ml-auto w-full max-w-[220px] sm:max-w-xs"
           onSubmit={(e) => {
             e.preventDefault();
-            if (q.trim()) void navigate({ to: "/search", search: { q: q.trim() } });
+            const trimmed = q.trim();
+            if (!trimmed) return;
+            if (isAnimeSection) {
+              void navigate({ to: "/anime/browse", search: { q: trimmed, genre: undefined } });
+            } else {
+              void navigate({ to: "/search", search: { q: trimmed } });
+            }
           }}
         >
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -73,8 +82,8 @@ export function SiteHeader() {
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search movies, series..."
-            aria-label="Search movies and series"
+            placeholder={isAnimeSection ? "Search anime..." : "Search movies, series..."}
+            aria-label={isAnimeSection ? "Search anime" : "Search movies and series"}
             className="h-9 rounded-full border-white/10 bg-white/[0.04] pl-9 pr-14 text-sm placeholder:text-muted-foreground/70 focus-visible:border-primary/60 focus-visible:bg-white/[0.07]"
           />
           {q ? (
@@ -102,7 +111,7 @@ export function SiteHeader() {
             <Link
               key={l.to}
               to={l.to}
-              activeOptions={{ exact: l.to === "/" }}
+              activeOptions={{ exact: l.exact }}
               activeProps={{ className: "text-primary bg-primary/10" }}
               inactiveProps={{ className: "text-muted-foreground" }}
               className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-medium transition-colors"
