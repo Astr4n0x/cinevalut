@@ -24,6 +24,7 @@ import {
   type MediaKind,
 } from "@/lib/servers";
 import { useTvFocusable } from "@/tv/focus";
+import { useTvPlayerRemote } from "@/tv/useTvPlayerRemote";
 
 export const Route = createFileRoute("/tv/watch/$mediaType/$id")({
   validateSearch: (
@@ -103,7 +104,7 @@ function TvPlayerPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isFrameLoading, setIsFrameLoading] = useState(true);
   const [blockRedirects, setBlockRedirects] = useState(true);
-  const [hudVisible, setHudVisible] = useState(true);
+  const { iframeRef, hudVisible, setHudVisible, feedback } = useTvPlayerRemote();
 
   useEffect(() => {
     if (searchServer && isValidServerId(searchServer)) {
@@ -159,6 +160,7 @@ function TvPlayerPage() {
   return (
     <div className="tv-player-screen">
       <iframe
+        ref={iframeRef}
         key={`${embedUrl}-${reloadKey}-${blockRedirects ? "safe" : "open"}`}
         src={embedUrl}
         className="tv-player-iframe"
@@ -179,6 +181,28 @@ function TvPlayerPage() {
           <p style={{ marginTop: 14, fontSize: 18, fontWeight: 600 }}>
             Loading {activeServer.name}...
           </p>
+        </div>
+      )}
+
+      {feedback && (
+        <div
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 80,
+            padding: "14px 28px",
+            borderRadius: 12,
+            backgroundColor: "rgba(9, 11, 16, 0.88)",
+            border: "2px solid #eab308",
+            color: "#ffffff",
+            fontSize: 22,
+            fontWeight: 700,
+            pointerEvents: "none",
+          }}
+        >
+          {feedback}
         </div>
       )}
 

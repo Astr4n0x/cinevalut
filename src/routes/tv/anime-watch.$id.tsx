@@ -16,6 +16,7 @@ import {
 import { getAnimeDetail, getAnimeStream, type AnimeAudioType } from "@/lib/anime.functions";
 import { withAutoplayParam } from "@/lib/servers";
 import { useTvFocusable } from "@/tv/focus";
+import { useTvPlayerRemote } from "@/tv/useTvPlayerRemote";
 
 export const Route = createFileRoute("/tv/anime-watch/$id")({
   validateSearch: (
@@ -71,7 +72,7 @@ function TvAnimePlayerPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isFrameLoading, setIsFrameLoading] = useState(true);
   const [blockRedirects, setBlockRedirects] = useState(true);
-  const [hudVisible, setHudVisible] = useState(true);
+  const { iframeRef, hudVisible, setHudVisible, feedback } = useTvPlayerRemote();
 
   const fetchDetail = useServerFn(getAnimeDetail);
   const fetchStream = useServerFn(getAnimeStream);
@@ -124,6 +125,7 @@ function TvAnimePlayerPage() {
     <div className="tv-player-screen">
       {embedUrl ? (
         <iframe
+          ref={iframeRef}
           key={`${embedUrl}-${reloadKey}-${blockRedirects ? "safe" : "open"}`}
           src={embedUrl}
           className="tv-player-iframe"
@@ -164,6 +166,28 @@ function TvAnimePlayerPage() {
           <p style={{ marginTop: 14, fontSize: 18, fontWeight: 600 }}>
             Loading {activeServer?.name ?? "stream"}...
           </p>
+        </div>
+      )}
+
+      {feedback && (
+        <div
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 80,
+            padding: "14px 28px",
+            borderRadius: 12,
+            backgroundColor: "rgba(9, 11, 16, 0.88)",
+            border: "2px solid #eab308",
+            color: "#ffffff",
+            fontSize: 22,
+            fontWeight: 700,
+            pointerEvents: "none",
+          }}
+        >
+          {feedback}
         </div>
       )}
 
