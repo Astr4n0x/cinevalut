@@ -22,7 +22,7 @@ export function mediaItemToTvCard(item: MediaItem): TvCardData {
     id: item.id,
     kind: item.mediaType,
     title: item.title,
-    poster: item.poster ? item.poster.replace("/t/p/w500/", "/t/p/w185/") : null,
+    poster: item.poster,
     rating: item.rating,
     subtitle: [item.year, item.mediaType === "tv" ? "Series" : "Movie"].filter(Boolean).join(" · "),
   };
