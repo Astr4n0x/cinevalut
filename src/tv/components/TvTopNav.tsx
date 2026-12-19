@@ -86,12 +86,6 @@ export function TvTopNav({ currentPath }: { currentPath: string }) {
           <TvNavButton key={item.id} item={item} active={item.match(currentPath)} />
         ))}
       </nav>
-
-      <div className="tv-nav-hint">
-        <span className="tv-key-pill">D-PAD</span> Navigate
-        <span className="tv-key-pill">OK</span> Select
-        <span className="tv-key-pill">BACK</span> Return
-      </div>
     </header>
   );
 }

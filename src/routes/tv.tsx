@@ -7,7 +7,7 @@ import "@/tv/tv.css";
 export const Route = createFileRoute("/tv")({
   head: () => ({
     meta: [
-      { title: "CineVault TV — webOS Smart TV" },
+      { title: "CineVault - Smart TV" },
       { name: "description", content: "CineVault Smart TV experience for LG webOS." },
     ],
   }),
