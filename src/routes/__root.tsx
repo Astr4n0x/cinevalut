@@ -107,10 +107,116 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const CHROME68_POLYFILL = `
+(function () {
+  var g = typeof window !== "undefined" ? window : self;
+  if (typeof globalThis === "undefined") {
+    g.globalThis = g;
+  }
+  if (typeof g.queueMicrotask !== "function") {
+    g.queueMicrotask = function (cb) {
+      Promise.resolve().then(cb);
+    };
+  }
+  if (typeof Object.hasOwn !== "function") {
+    Object.hasOwn = function (obj, prop) {
+      return Object.prototype.hasOwnProperty.call(obj, prop);
+    };
+  }
+  if (typeof Object.fromEntries !== "function") {
+    Object.fromEntries = function (entries) {
+      var res = {};
+      if (!entries) return res;
+      var arr = Array.from(entries);
+      for (var i = 0; i < arr.length; i++) {
+        res[arr[i][0]] = arr[i][1];
+      }
+      return res;
+    };
+  }
+  if (!Array.prototype.flat) {
+    Array.prototype.flat = function (depth) {
+      var d = depth === undefined ? 1 : Number(depth);
+      var flatten = function (arr, lvl) {
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+          if (i in arr) {
+            var val = arr[i];
+            if (Array.isArray(val) && lvl > 0) {
+              out = out.concat(flatten(val, lvl - 1));
+            } else {
+              out.push(val);
+            }
+          }
+        }
+        return out;
+      };
+      return flatten(this, d);
+    };
+  }
+  if (!Array.prototype.flatMap) {
+    Array.prototype.flatMap = function (fn, thisArg) {
+      return this.map(fn, thisArg).flat(1);
+    };
+  }
+  if (!Array.prototype.at) {
+    Array.prototype.at = function (n) {
+      var len = this.length >>> 0;
+      var k = Math.trunc(n) || 0;
+      if (k < 0) k += len;
+      return k < 0 || k >= len ? undefined : this[k];
+    };
+  }
+  if (!String.prototype.at) {
+    String.prototype.at = function (n) {
+      var len = this.length;
+      var k = Math.trunc(n) || 0;
+      if (k < 0) k += len;
+      return k < 0 || k >= len ? undefined : this.charAt(k);
+    };
+  }
+  if (!String.prototype.replaceAll) {
+    String.prototype.replaceAll = function (search, replacement) {
+      if (search instanceof RegExp) {
+        if (!search.global) {
+          throw new TypeError("String.prototype.replaceAll called with a non-global RegExp");
+        }
+        return this.replace(search, replacement);
+      }
+      var s = String(search);
+      if (s === "") {
+        return this.split("").join(String(replacement));
+      }
+      return this.split(s).join(String(replacement));
+    };
+  }
+  if (typeof Promise.allSettled !== "function") {
+    Promise.allSettled = function (promises) {
+      return Promise.all(
+        Array.from(promises).map(function (p) {
+          return Promise.resolve(p).then(
+            function (value) { return { status: "fulfilled", value: value }; },
+            function (reason) { return { status: "rejected", reason: reason }; }
+          );
+        })
+      );
+    };
+  }
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout !== "function") {
+    AbortSignal.timeout = function (ms) {
+      var ctrl = new AbortController();
+      setTimeout(function () { ctrl.abort(); }, ms);
+      return ctrl.signal;
+    };
+  }
+})();
+`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: CHROME68_POLYFILL }} />
         <HeadContent />
       </head>
       <body>

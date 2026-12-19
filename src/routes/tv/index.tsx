@@ -20,16 +20,28 @@ function TvHomePage() {
   const fetchTrending = useServerFn(getTrending);
   const fetchAnimeHome = useServerFn(getAnimeHome);
 
-  const { data: trending, isPending: trendingPending } = useQuery({
+  const {
+    data: trending,
+    isPending: trendingPending,
+    isError: trendingError,
+    refetch: refetchTrending,
+  } = useQuery({
     queryKey: ["tv-trending"],
     queryFn: () => fetchTrending(),
     staleTime: 10 * 60_000,
+    retry: 2,
   });
 
-  const { data: animeHome, isPending: animePending } = useQuery({
+  const {
+    data: animeHome,
+    isPending: animePending,
+    isError: animeError,
+    refetch: refetchAnime,
+  } = useQuery({
     queryKey: ["tv-anime-home-preview"],
     queryFn: () => fetchAnimeHome(),
     staleTime: 10 * 60_000,
+    retry: 2,
   });
 
   const featured = trending?.[0];
@@ -69,6 +81,10 @@ function TvHomePage() {
         title="Trending This Week"
         items={(trending ?? []).map(mediaItemToTvCard)}
         isPending={trendingPending}
+        isError={trendingError}
+        onRetry={() => {
+          void refetchTrending();
+        }}
       />
       <TvTmdbRow
         rowId="tv-home-pop-movies"
@@ -107,6 +123,10 @@ function TvHomePage() {
         title="Top Airing Anime"
         items={(animeHome?.airing ?? []).map(animeItemToTvCard)}
         isPending={animePending}
+        isError={animeError}
+        onRetry={() => {
+          void refetchAnime();
+        }}
       />
     </div>
   );

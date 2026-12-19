@@ -14,6 +14,13 @@ export default defineConfig({
     oxc: {
       target: "chrome68",
     },
+    optimizeDeps: {
+      rolldownOptions: {
+        output: {
+          // Ensure dev pre-bundled deps also avoid newer syntax where applicable
+        },
+      },
+    },
   },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).

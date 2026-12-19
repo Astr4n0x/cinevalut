@@ -118,15 +118,19 @@ export function TvStaticRow({
   title,
   items,
   isPending,
+  isError,
+  onRetry,
   autoFocusFirst,
 }: {
   rowId: string;
   title: string;
   items: TvCardData[];
   isPending?: boolean | undefined;
+  isError?: boolean | undefined;
+  onRetry?: (() => void) | undefined;
   autoFocusFirst?: boolean | undefined;
 }) {
-  if (!isPending && items.length === 0) return null;
+  if (!isPending && !isError && items.length === 0) return null;
 
   return (
     <section className="tv-row">
@@ -136,6 +140,11 @@ export function TvStaticRow({
           {Array.from({ length: 7 }).map((_, i) => (
             <div key={i} className="tv-skeleton-card" />
           ))}
+        </div>
+      ) : isError ? (
+        <div style={{ padding: "12px 56px", color: "#94a3b8", fontSize: 16 }}>
+          <span>Could not load {title}.</span>
+          {onRetry && <TvRetryButton id={`${rowId}-retry`} onRetry={onRetry} />}
         </div>
       ) : (
         <div className="tv-row-track" data-tv-row-scroll="true">
@@ -153,6 +162,25 @@ export function TvStaticRow({
   );
 }
 
+function TvRetryButton({ id, onRetry }: { id: string; onRetry: () => void }) {
+  const { ref, focusProps } = useTvFocusable<HTMLButtonElement>({
+    id,
+    group: "row",
+    onSelect: onRetry,
+  });
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="tv-player-btn"
+      style={{ marginLeft: 16 }}
+      {...focusProps}
+    >
+      Retry
+    </button>
+  );
+}
+
 export function TvTmdbRow({
   rowId,
   title,
@@ -167,13 +195,25 @@ export function TvTmdbRow({
   genreId?: number | undefined;
 }) {
   const fetchList = useServerFn(getList);
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["tv-list", mediaType, path, genreId ?? "all"],
     queryFn: () => fetchList({ data: { mediaType, path, genreId } }),
     staleTime: 10 * 60_000,
+    retry: 2,
   });
 
   const items = (data?.items ?? []).map(mediaItemToTvCard);
 
-  return <TvStaticRow rowId={rowId} title={title} items={items} isPending={isPending} />;
+  return (
+    <TvStaticRow
+      rowId={rowId}
+      title={title}
+      items={items}
+      isPending={isPending}
+      isError={isError}
+      onRetry={() => {
+        void refetch();
+      }}
+    />
+  );
 }
