@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { TvFocusProvider } from "@/tv/focus";
 import { TvTopNav } from "@/tv/components/TvTopNav";
@@ -16,6 +17,14 @@ export const Route = createFileRoute("/tv")({
 function TvLayout() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    const prev = document.documentElement.style.scrollBehavior;
+    document.documentElement.style.scrollBehavior = "auto";
+    return () => {
+      document.documentElement.style.scrollBehavior = prev;
+    };
+  }, []);
 
   const isPlayerRoute =
     pathname.startsWith("/tv/watch/") || pathname.startsWith("/tv/anime-watch/");

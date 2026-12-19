@@ -5,7 +5,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 import {
@@ -29,7 +28,6 @@ export interface FocusableNode {
 }
 
 interface TvFocusContextValue {
-  focusedId: string | null;
   setFocus: (id: string) => void;
   register: (node: FocusableNode) => void;
   unregister: (id: string) => void;
@@ -40,11 +38,7 @@ interface TvFocusContextValue {
 const TvFocusContext = createContext<TvFocusContextValue | null>(null);
 
 function isElementVisible(el: HTMLElement): boolean {
-  if (!el.isConnected) return false;
-  const rect = el.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return false;
-  const style = window.getComputedStyle(el);
-  return style.visibility !== "hidden" && style.display !== "none";
+  return el.isConnected && el.offsetWidth > 0 && el.offsetHeight > 0;
 }
 
 function findScrollableHorizontalParent(el: HTMLElement): HTMLElement | null {
@@ -59,7 +53,6 @@ function findScrollableHorizontalParent(el: HTMLElement): HTMLElement | null {
 }
 
 function scrollNodeIntoView(el: HTMLElement, group?: string) {
-  // Horizontal carousel centering
   const rowScroller = findScrollableHorizontalParent(el);
   if (rowScroller) {
     const rowRect = rowScroller.getBoundingClientRect();
@@ -72,16 +65,17 @@ function scrollNodeIntoView(el: HTMLElement, group?: string) {
     }
   }
 
-  // Vertical page scrolling
   if (group === "nav" || group === "hero") {
-    window.scrollTo(0, 0);
+    if (window.scrollY !== 0) {
+      window.scrollTo(0, 0);
+    }
     return;
   }
 
   const rect = el.getBoundingClientRect();
   const vh = window.innerHeight || 1080;
-  const topMargin = 120;
-  const bottomMargin = 100;
+  const topMargin = 110;
+  const bottomMargin = 90;
 
   if (rect.top < topMargin) {
     window.scrollBy(0, rect.top - topMargin);
@@ -102,12 +96,12 @@ function pickBestCandidate(
   let best: FocusableNode | null = null;
   let bestScore = Infinity;
 
-  // If moving horizontally inside a carousel row, strongly prefer items in the same rowGroup
   const sameRowOnly = (direction === "left" || direction === "right") && Boolean(current.rowGroup);
 
   const pool = sameRowOnly ? candidates.filter((c) => c.rowGroup === current.rowGroup) : candidates;
 
   const searchList = pool.length > 0 ? pool : candidates;
+  const secondaryWeight = direction === "left" || direction === "right" ? 4.5 : 1.4;
 
   for (let i = 0; i < searchList.length; i++) {
     const node = searchList[i];
@@ -145,11 +139,7 @@ function pickBestCandidate(
 
     if (!isInDirection) continue;
 
-    // For vertical navigation, prefer elements with horizontal overlap or close horizontal center.
-    // For horizontal navigation, heavily penalize vertical drift so we stay on the same row.
-    const secondaryWeight = direction === "left" || direction === "right" ? 4.5 : 1.4;
     const score = primaryDist + secondaryDist * secondaryWeight;
-
     if (score < bestScore) {
       bestScore = score;
       best = node;
@@ -169,9 +159,7 @@ export function TvFocusProvider({
   onMediaAction?: ((action: TvMediaAction) => void) | undefined;
 }) {
   const nodesRef = useRef<Map<string, FocusableNode>>(new Map());
-  const [focusedId, setFocusedId] = useState<string | null>(null);
   const focusedIdRef = useRef<string | null>(null);
-  focusedIdRef.current = focusedId;
 
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
@@ -181,8 +169,18 @@ export function TvFocusProvider({
   const setFocus = useCallback((id: string) => {
     const node = nodesRef.current.get(id);
     if (!node || node.disabled || !isElementVisible(node.element)) return;
+
+    const prevId = focusedIdRef.current;
+    if (prevId && prevId !== id) {
+      const prevNode = nodesRef.current.get(prevId);
+      if (prevNode) {
+        prevNode.element.setAttribute("data-tv-focused", "false");
+      }
+    }
+
     focusedIdRef.current = id;
-    setFocusedId(id);
+    node.element.setAttribute("data-tv-focused", "true");
+
     try {
       node.element.focus({ preventScroll: true });
     } catch {
@@ -206,6 +204,11 @@ export function TvFocusProvider({
   const register = useCallback(
     (node: FocusableNode) => {
       nodesRef.current.set(node.id, node);
+      if (focusedIdRef.current === node.id) {
+        node.element.setAttribute("data-tv-focused", "true");
+      } else {
+        node.element.setAttribute("data-tv-focused", "false");
+      }
       if (node.autoFocus && !focusedIdRef.current && !node.disabled) {
         window.requestAnimationFrame(() => {
           if (!focusedIdRef.current && nodesRef.current.has(node.id)) {
@@ -222,7 +225,6 @@ export function TvFocusProvider({
       nodesRef.current.delete(id);
       if (focusedIdRef.current === id) {
         focusedIdRef.current = null;
-        setFocusedId(null);
         window.requestAnimationFrame(() => {
           if (!focusedIdRef.current) {
             resetFocusToDefault();
@@ -256,7 +258,6 @@ export function TvFocusProvider({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Allow Back/Escape even if inside something, except Backspace inside text input
       if (isBackKey(e)) {
         e.preventDefault();
         onBackRef.current?.();
@@ -297,32 +298,15 @@ export function TvFocusProvider({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [moveFocus, resetFocusToDefault]);
 
-  // Recover focus if focusedId points to a detached node after navigation
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const currentId = focusedIdRef.current;
-      if (!currentId) {
-        resetFocusToDefault();
-        return;
-      }
-      const node = nodesRef.current.get(currentId);
-      if (!node || !isElementVisible(node.element)) {
-        resetFocusToDefault();
-      }
-    }, 350);
-    return () => window.clearInterval(timer);
-  }, [resetFocusToDefault]);
-
   const value = useMemo(
     () => ({
-      focusedId,
       setFocus,
       register,
       unregister,
       moveFocus,
       resetFocusToDefault,
     }),
-    [focusedId, setFocus, register, unregister, moveFocus, resetFocusToDefault],
+    [setFocus, register, unregister, moveFocus, resetFocusToDefault],
   );
 
   return <TvFocusContext.Provider value={value}>{children}</TvFocusContext.Provider>;
@@ -346,7 +330,7 @@ export function useTvFocusable<T extends HTMLElement = HTMLButtonElement>(option
   onFocus?: (() => void) | undefined;
 }) {
   const { id, group, rowGroup, autoFocus, disabled, onSelect, onFocus } = options;
-  const { focusedId, setFocus, register, unregister } = useTvFocusContext();
+  const { setFocus, register, unregister } = useTvFocusContext();
   const ref = useRef<T | null>(null);
 
   const onSelectRef = useRef(onSelect);
@@ -370,12 +354,9 @@ export function useTvFocusable<T extends HTMLElement = HTMLButtonElement>(option
     return () => unregister(id);
   }, [id, group, rowGroup, autoFocus, disabled, register, unregister]);
 
-  const isFocused = focusedId === id;
-
   const focusProps = {
     tabIndex: disabled ? -1 : 0,
     "data-tv-id": id,
-    "data-tv-focused": isFocused ? "true" : "false",
     onMouseEnter: () => {
       if (!disabled) setFocus(id);
     },
@@ -387,5 +368,5 @@ export function useTvFocusable<T extends HTMLElement = HTMLButtonElement>(option
     },
   };
 
-  return { ref, isFocused, focusProps, setFocus };
+  return { ref, focusProps, setFocus };
 }

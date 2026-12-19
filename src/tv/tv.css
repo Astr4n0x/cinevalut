@@ -13,6 +13,7 @@
   color: #f4f4f6;
   font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
+  scroll-behavior: auto;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -105,8 +106,7 @@
   background-color: #eab308;
   color: #090b10;
   border-color: #ffffff;
-  transform: scale(1.06);
-  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.35);
+  transform: scale(1.05);
 }
 
 .tv-nav-hint {
@@ -248,9 +248,8 @@
 }
 
 .tv-btn[data-tv-focused="true"] {
-  transform: scale(1.06);
+  transform: scale(1.05);
   border-color: #ffffff;
-  box-shadow: 0 10px 28px rgba(234, 179, 8, 0.38);
 }
 
 .tv-btn-secondary[data-tv-focused="true"] {
@@ -303,13 +302,13 @@
   cursor: pointer;
   text-align: left;
   padding: 0;
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  will-change: transform;
+  transition: transform 0.1s ease-out;
 }
 
 .tv-card[data-tv-focused="true"] {
-  transform: scale(1.08);
+  transform: scale(1.06);
   border-color: #eab308;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.85), 0 0 0 2px #ffffff;
   z-index: 10;
 }
 
