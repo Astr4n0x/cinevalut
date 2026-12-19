@@ -104,20 +104,6 @@ function TvHomePage() {
         mediaType="movie"
         path="/movie/top_rated"
       />
-      <TvTmdbRow
-        rowId="tv-home-action"
-        title="Action & Adventure"
-        mediaType="movie"
-        path="/discover/movie"
-        genreId={28}
-      />
-      <TvTmdbRow
-        rowId="tv-home-scifi"
-        title="Sci-Fi & Fantasy Series"
-        mediaType="tv"
-        path="/discover/tv"
-        genreId={10765}
-      />
       <TvStaticRow
         rowId="tv-home-anime"
         title="Top Airing Anime"

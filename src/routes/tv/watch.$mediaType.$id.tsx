@@ -20,6 +20,7 @@ import {
   SERVER_STORAGE_KEY,
   getEmbedServer,
   isValidServerId,
+  withAutoplayParam,
   type MediaKind,
 } from "@/lib/servers";
 import { useTvFocusable } from "@/tv/focus";
@@ -135,12 +136,14 @@ function TvPlayerPage() {
   const activeServer = useMemo(() => getEmbedServer(serverId), [serverId]);
   const embedUrl = useMemo(
     () =>
-      activeServer.buildUrl({
-        mediaType: normalizedMediaType,
-        id,
-        season,
-        episode,
-      }),
+      withAutoplayParam(
+        activeServer.buildUrl({
+          mediaType: normalizedMediaType,
+          id,
+          season,
+          episode,
+        }),
+      ),
     [activeServer, normalizedMediaType, id, season, episode],
   );
 
@@ -161,11 +164,11 @@ function TvPlayerPage() {
         className="tv-player-iframe"
         sandbox={
           blockRedirects
-            ? "allow-scripts allow-same-origin allow-forms allow-presentation"
+            ? "allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock"
             : undefined
         }
         allowFullScreen
-        allow="autoplay *; fullscreen *; encrypted-media *"
+        allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *; accelerometer *; gyroscope *"
         title={`Watch ${detail?.title ?? "title"} (${activeServer.name})`}
         onLoad={() => setIsFrameLoading(false)}
       />

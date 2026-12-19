@@ -42,7 +42,11 @@ function isElementVisible(el: HTMLElement): boolean {
 }
 
 function findScrollableHorizontalParent(el: HTMLElement): HTMLElement | null {
-  let parent = el.parentElement;
+  const p = el.parentElement;
+  if (p && p.getAttribute("data-tv-row-scroll") === "true") {
+    return p;
+  }
+  let parent = p;
   while (parent) {
     if (parent.getAttribute("data-tv-row-scroll") === "true") {
       return parent;
@@ -86,7 +90,7 @@ function scrollNodeIntoView(el: HTMLElement, group?: string) {
 
 function pickBestCandidate(
   current: FocusableNode,
-  candidates: FocusableNode[],
+  nodesMap: Map<string, FocusableNode>,
   direction: TvDirection,
 ): FocusableNode | null {
   const curRect = current.element.getBoundingClientRect();
@@ -97,53 +101,56 @@ function pickBestCandidate(
   let bestScore = Infinity;
 
   const sameRowOnly = (direction === "left" || direction === "right") && Boolean(current.rowGroup);
-
-  const pool = sameRowOnly ? candidates.filter((c) => c.rowGroup === current.rowGroup) : candidates;
-
-  const searchList = pool.length > 0 ? pool : candidates;
   const secondaryWeight = direction === "left" || direction === "right" ? 4.5 : 1.4;
 
-  for (let i = 0; i < searchList.length; i++) {
-    const node = searchList[i];
-    if (!node || node.id === current.id || node.disabled) continue;
-    if (!isElementVisible(node.element)) continue;
+  const scan = (filterByRow: boolean) => {
+    nodesMap.forEach((node) => {
+      if (node.id === current.id || node.disabled) return;
+      if (filterByRow && node.rowGroup !== current.rowGroup) return;
+      if (!isElementVisible(node.element)) return;
 
-    const r = node.element.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
+      const r = node.element.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
 
-    const dx = cx - curCx;
-    const dy = cy - curCy;
+      const dx = cx - curCx;
+      const dy = cy - curCy;
 
-    let isInDirection = false;
-    let primaryDist = 0;
-    let secondaryDist = 0;
+      let isInDirection = false;
+      let primaryDist = 0;
+      let secondaryDist = 0;
 
-    if (direction === "left") {
-      isInDirection = dx < -4;
-      primaryDist = -dx;
-      secondaryDist = Math.abs(dy);
-    } else if (direction === "right") {
-      isInDirection = dx > 4;
-      primaryDist = dx;
-      secondaryDist = Math.abs(dy);
-    } else if (direction === "up") {
-      isInDirection = dy < -4;
-      primaryDist = -dy;
-      secondaryDist = Math.abs(dx);
-    } else if (direction === "down") {
-      isInDirection = dy > 4;
-      primaryDist = dy;
-      secondaryDist = Math.abs(dx);
-    }
+      if (direction === "left") {
+        isInDirection = dx < -4;
+        primaryDist = -dx;
+        secondaryDist = Math.abs(dy);
+      } else if (direction === "right") {
+        isInDirection = dx > 4;
+        primaryDist = dx;
+        secondaryDist = Math.abs(dy);
+      } else if (direction === "up") {
+        isInDirection = dy < -4;
+        primaryDist = -dy;
+        secondaryDist = Math.abs(dx);
+      } else if (direction === "down") {
+        isInDirection = dy > 4;
+        primaryDist = dy;
+        secondaryDist = Math.abs(dx);
+      }
 
-    if (!isInDirection) continue;
+      if (!isInDirection) return;
 
-    const score = primaryDist + secondaryDist * secondaryWeight;
-    if (score < bestScore) {
-      bestScore = score;
-      best = node;
-    }
+      const score = primaryDist + secondaryDist * secondaryWeight;
+      if (score < bestScore) {
+        bestScore = score;
+        best = node;
+      }
+    });
+  };
+
+  scan(sameRowOnly);
+  if (!best && sameRowOnly) {
+    scan(false);
   }
 
   return best;
@@ -238,7 +245,6 @@ export function TvFocusProvider({
   const moveFocus = useCallback(
     (direction: TvDirection): boolean => {
       const currentId = focusedIdRef.current;
-      const all = Array.from(nodesRef.current.values());
       const current = currentId ? nodesRef.current.get(currentId) : undefined;
 
       if (!current || !isElementVisible(current.element)) {
@@ -246,7 +252,7 @@ export function TvFocusProvider({
         return true;
       }
 
-      const next = pickBestCandidate(current, all, direction);
+      const next = pickBestCandidate(current, nodesRef.current, direction);
       if (next) {
         setFocus(next.id);
         return true;
@@ -257,6 +263,7 @@ export function TvFocusProvider({
   );
 
   useEffect(() => {
+    let lastRepeatTime = 0;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isBackKey(e)) {
         e.preventDefault();
@@ -274,6 +281,11 @@ export function TvFocusProvider({
       const dir = getDirectionFromKey(e);
       if (dir) {
         e.preventDefault();
+        if (e.repeat) {
+          const now = Date.now();
+          if (now - lastRepeatTime < 55) return;
+          lastRepeatTime = now;
+        }
         moveFocus(dir);
         return;
       }

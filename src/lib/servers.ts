@@ -80,3 +80,9 @@ export function isValidServerId(serverId: string): boolean {
 export function getEmbedServer(serverId: string): EmbedServer {
   return EMBED_SERVERS.find((s) => s.id === serverId) ?? PRIMARY_SERVER;
 }
+
+export function withAutoplayParam(url: string): string {
+  if (!url) return url;
+  if (/[?&]autoplay=/i.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}autoplay=1`;
+}

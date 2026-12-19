@@ -14,6 +14,7 @@ import {
   ShieldOff,
 } from "lucide-react";
 import { getAnimeDetail, getAnimeStream, type AnimeAudioType } from "@/lib/anime.functions";
+import { withAutoplayParam } from "@/lib/servers";
 import { useTvFocusable } from "@/tv/focus";
 
 export const Route = createFileRoute("/tv/anime-watch/$id")({
@@ -105,7 +106,7 @@ function TvAnimePlayerPage() {
     () => servers.find((s) => s.id === selectedServerId) ?? servers[0] ?? null,
     [servers, selectedServerId],
   );
-  const embedUrl = activeServer?.embedUrl ?? "";
+  const embedUrl = activeServer?.embedUrl ? withAutoplayParam(activeServer.embedUrl) : "";
 
   useEffect(() => {
     if (!embedUrl) {
@@ -128,11 +129,11 @@ function TvAnimePlayerPage() {
           className="tv-player-iframe"
           sandbox={
             blockRedirects
-              ? "allow-scripts allow-same-origin allow-forms allow-presentation"
+              ? "allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock"
               : undefined
           }
           allowFullScreen
-          allow="autoplay *; fullscreen *; encrypted-media *"
+          allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *; accelerometer *; gyroscope *"
           title={`Watch ${detail?.title ?? "Anime"} Ep ${episode}`}
           onLoad={() => setIsFrameLoading(false)}
         />

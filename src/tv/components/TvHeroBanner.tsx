@@ -82,7 +82,7 @@ export function TvHeroBanner({
 
   const kindLabel = item.kind === "anime" ? "Anime" : item.kind === "tv" ? "TV Series" : "Movie";
 
-  const backdropUrl = item.backdrop ? item.backdrop.replace("/t/p/original/", "/t/p/w1280/") : null;
+  const backdropUrl = item.backdrop ? item.backdrop.replace("/t/p/original/", "/t/p/w780/") : null;
 
   return (
     <section className="tv-hero">

@@ -22,7 +22,7 @@ export function mediaItemToTvCard(item: MediaItem): TvCardData {
     id: item.id,
     kind: item.mediaType,
     title: item.title,
-    poster: item.poster ? item.poster.replace("/t/p/w500/", "/t/p/w342/") : null,
+    poster: item.poster ? item.poster.replace("/t/p/w500/", "/t/p/w185/") : null,
     rating: item.rating,
     subtitle: [item.year, item.mediaType === "tv" ? "Series" : "Movie"].filter(Boolean).join(" · "),
   };
@@ -148,7 +148,7 @@ export function TvStaticRow({
         </div>
       ) : (
         <div className="tv-row-track" data-tv-row-scroll="true">
-          {items.slice(0, 14).map((item, idx) => (
+          {items.slice(0, 10).map((item, idx) => (
             <TvPosterCard
               key={item.key}
               item={item}
@@ -211,7 +211,7 @@ export function TvTmdbRow({
           observer.disconnect();
         }
       },
-      { rootMargin: "450px 0px" },
+      { rootMargin: "150px 0px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
