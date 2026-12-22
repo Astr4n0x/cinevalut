@@ -3,12 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getTrending } from "@/lib/tmdb.functions";
 import { getAnimeHome } from "@/lib/anime.functions";
+import { formatSeriesEpisodeTag, useWatchHistory } from "@/lib/watch-history";
 import { TvHeroBanner, type TvHeroData } from "@/tv/components/TvHeroBanner";
 import {
   TvStaticRow,
   TvTmdbRow,
   animeItemToTvCard,
   mediaItemToTvCard,
+  type TvCardData,
 } from "@/tv/components/TvMediaRow";
 
 export const Route = createFileRoute("/tv/")({
@@ -19,6 +21,30 @@ function TvHomePage() {
   const navigate = useNavigate();
   const fetchTrending = useServerFn(getTrending);
   const fetchAnimeHome = useServerFn(getAnimeHome);
+  const { items: watchHistory, isSignedIn } = useWatchHistory();
+
+  const recentCards: TvCardData[] = watchHistory.map((item) => {
+    const tag = formatSeriesEpisodeTag(item);
+    return {
+      key: `recent-${item.media_key}`,
+      id: item.media_id,
+      kind: item.media_type,
+      title: item.title,
+      poster: item.poster,
+      rating: item.rating,
+      subtitle: [
+        tag,
+        item.year,
+        item.media_type === "tv" ? "Series" : item.media_type === "anime" ? "Anime" : "Movie",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      tag,
+      season: item.season,
+      episode: item.episode,
+      audio: item.audio,
+    };
+  });
 
   const {
     data: trending,
@@ -75,6 +101,10 @@ function TvHomePage() {
           });
         }}
       />
+
+      {isSignedIn && recentCards.length > 0 && (
+        <TvStaticRow rowId="tv-home-recent" title="Recently Watched" items={recentCards} />
+      )}
 
       <TvStaticRow
         rowId="tv-home-trending"

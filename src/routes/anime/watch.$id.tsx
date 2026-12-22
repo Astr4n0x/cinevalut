@@ -22,6 +22,7 @@ import { getAnimeDetail, getAnimeStream, type AnimeAudioType } from "@/lib/anime
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { usePlayerFullscreen } from "@/hooks/use-player-fullscreen";
+import { useWatchHistory } from "@/lib/watch-history";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/anime/watch/$id")({
@@ -91,6 +92,7 @@ function AnimePlayerPage() {
   const [isFrameLoading, setIsFrameLoading] = useState(true);
   const [isTheater, setIsTheater] = useState(false);
   const [blockRedirects, setBlockRedirects] = useState(true);
+  const { recordWatch } = useWatchHistory();
 
   const {
     playerWrapperRef,
@@ -116,6 +118,22 @@ function AnimePlayerPage() {
     const timer = window.setTimeout(() => setIsFrameLoading(false), 4500);
     return () => window.clearTimeout(timer);
   }, [embedUrl, reloadKey]);
+
+  useEffect(() => {
+    if (!detail) return;
+    void recordWatch({
+      media_id: detail.id,
+      media_type: "anime",
+      title: detail.title,
+      poster: detail.poster,
+      backdrop: detail.backdrop,
+      rating: detail.rating,
+      year: detail.year,
+      season: null,
+      episode,
+      audio,
+    });
+  }, [audio, detail, episode, recordWatch]);
 
   const episodeCount = Math.max(
     episode,

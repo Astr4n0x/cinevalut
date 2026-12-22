@@ -31,15 +31,28 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { usePlayerFullscreen } from "@/hooks/use-player-fullscreen";
+import { useWatchHistory } from "@/lib/watch-history";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/watch/$mediaType/$id")({
-  validateSearch: (search: Record<string, unknown>): { server?: string | undefined } => ({
-    server:
-      typeof search["server"] === "string" && isValidServerId(search["server"])
-        ? search["server"]
-        : undefined,
-  }),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    server?: string | undefined;
+    season?: number | undefined;
+    episode?: number | undefined;
+  } => {
+    const s = Number(search["season"]);
+    const e = Number(search["episode"]);
+    return {
+      server:
+        typeof search["server"] === "string" && isValidServerId(search["server"])
+          ? search["server"]
+          : undefined,
+      season: Number.isFinite(s) && s >= 1 ? Math.floor(s) : undefined,
+      episode: Number.isFinite(e) && e >= 1 ? Math.floor(e) : undefined,
+    };
+  },
   head: () => ({
     meta: [
       { title: "Watch — CineVault" },
@@ -51,7 +64,7 @@ export const Route = createFileRoute("/watch/$mediaType/$id")({
 
 function PlayerPage() {
   const { mediaType, id } = Route.useParams();
-  const { server: searchServer } = Route.useSearch();
+  const { server: searchServer, season: searchSeason, episode: searchEpisode } = Route.useSearch();
   const navigate = Route.useNavigate();
   const normalizedMediaType: MediaKind = mediaType === "tv" ? "tv" : "movie";
   const isTV = normalizedMediaType === "tv";
@@ -71,8 +84,9 @@ function PlayerPage() {
   });
 
   const [serverId, setServerId] = useState<string>(searchServer ?? DEFAULT_SERVER_ID);
-  const [season, setSeason] = useState(1);
-  const [episode, setEpisode] = useState(1);
+  const [season, setSeason] = useState(searchSeason ?? 1);
+  const [episode, setEpisode] = useState(searchEpisode ?? 1);
+  const { recordWatch } = useWatchHistory();
   const [reloadKey, setReloadKey] = useState(0);
   const [isFrameLoading, setIsFrameLoading] = useState(true);
   const [isTheater, setIsTheater] = useState(false);
@@ -145,6 +159,22 @@ function PlayerPage() {
     const timer = window.setTimeout(() => setIsFrameLoading(false), 4500);
     return () => window.clearTimeout(timer);
   }, [embedUrl, reloadKey]);
+
+  useEffect(() => {
+    if (!detail) return;
+    void recordWatch({
+      media_id: detail.id,
+      media_type: normalizedMediaType,
+      title: detail.title,
+      poster: detail.poster,
+      backdrop: detail.backdrop,
+      rating: detail.rating,
+      year: detail.year,
+      season: isTV ? season : null,
+      episode: isTV ? episode : null,
+      audio: null,
+    });
+  }, [detail, episode, isTV, normalizedMediaType, recordWatch, season]);
 
   const canGoPrevEpisode = useMemo(() => {
     if (!isTV) return false;

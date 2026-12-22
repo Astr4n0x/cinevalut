@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SeriesRouteImport } from './routes/series'
@@ -18,6 +19,7 @@ import { Route as AnimeIndexRouteImport } from './routes/anime/index'
 import { Route as AnimeIdRouteImport } from './routes/anime/$id'
 import { Route as AnimeBrowseRouteImport } from './routes/anime/browse'
 import { Route as TvIndexRouteImport } from './routes/tv/index'
+import { Route as TvAccountRouteImport } from './routes/tv/account'
 import { Route as TvAnimeRouteImport } from './routes/tv/anime'
 import { Route as TvMoviesRouteImport } from './routes/tv/movies'
 import { Route as TvSearchRouteImport } from './routes/tv/search'
@@ -33,6 +35,11 @@ import { Route as TvWatchMediaTypeIdRouteImport } from './routes/tv/watch.$media
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoviesRoute = MoviesRouteImport.update({
@@ -73,6 +80,11 @@ const AnimeBrowseRoute = AnimeBrowseRouteImport.update({
 const TvIndexRoute = TvIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => TvRoute,
+} as any)
+const TvAccountRoute = TvAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => TvRoute,
 } as any)
 const TvAnimeRoute = TvAnimeRouteImport.update({
@@ -133,12 +145,14 @@ const TvWatchMediaTypeIdRoute = TvWatchMediaTypeIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/tv': typeof TvRouteWithChildren
   '/anime/$id': typeof AnimeIdRoute
   '/anime/browse': typeof AnimeBrowseRoute
+  '/tv/account': typeof TvAccountRoute
   '/tv/anime': typeof TvAnimeRoute
   '/tv/movies': typeof TvMoviesRoute
   '/tv/search': typeof TvSearchRoute
@@ -155,11 +169,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/anime/$id': typeof AnimeIdRoute
   '/anime/browse': typeof AnimeBrowseRoute
+  '/tv/account': typeof TvAccountRoute
   '/tv/anime': typeof TvAnimeRoute
   '/tv/movies': typeof TvMoviesRoute
   '/tv/search': typeof TvSearchRoute
@@ -177,12 +193,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/tv': typeof TvRouteWithChildren
   '/anime/$id': typeof AnimeIdRoute
   '/anime/browse': typeof AnimeBrowseRoute
+  '/tv/account': typeof TvAccountRoute
   '/tv/anime': typeof TvAnimeRoute
   '/tv/movies': typeof TvMoviesRoute
   '/tv/search': typeof TvSearchRoute
@@ -201,12 +219,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/movies'
     | '/search'
     | '/series'
     | '/tv'
     | '/anime/$id'
     | '/anime/browse'
+    | '/tv/account'
     | '/tv/anime'
     | '/tv/movies'
     | '/tv/search'
@@ -223,11 +243,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/movies'
     | '/search'
     | '/series'
     | '/anime/$id'
     | '/anime/browse'
+    | '/tv/account'
     | '/tv/anime'
     | '/tv/movies'
     | '/tv/search'
@@ -244,12 +266,14 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/movies'
     | '/search'
     | '/series'
     | '/tv'
     | '/anime/$id'
     | '/anime/browse'
+    | '/tv/account'
     | '/tv/anime'
     | '/tv/movies'
     | '/tv/search'
@@ -267,6 +291,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   MoviesRoute: typeof MoviesRoute
   SearchRoute: typeof SearchRoute
   SeriesRoute: typeof SeriesRoute
@@ -286,6 +311,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/movies': {
@@ -342,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/tv/'
       preLoaderRoute: typeof TvIndexRouteImport
+      parentRoute: typeof TvRoute
+    }
+    '/tv/account': {
+      id: '/tv/account'
+      path: '/account'
+      fullPath: '/tv/account'
+      preLoaderRoute: typeof TvAccountRouteImport
       parentRoute: typeof TvRoute
     }
     '/tv/anime': {
@@ -425,6 +464,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface TvRouteChildren {
+  TvAccountRoute: typeof TvAccountRoute
   TvAnimeRoute: typeof TvAnimeRoute
   TvMoviesRoute: typeof TvMoviesRoute
   TvSearchRoute: typeof TvSearchRoute
@@ -437,6 +477,7 @@ interface TvRouteChildren {
 }
 
 const TvRouteChildren: TvRouteChildren = {
+  TvAccountRoute: TvAccountRoute,
   TvAnimeRoute: TvAnimeRoute,
   TvMoviesRoute: TvMoviesRoute,
   TvSearchRoute: TvSearchRoute,
@@ -452,6 +493,7 @@ const TvRouteWithChildren = TvRoute._addFileChildren(TvRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   MoviesRoute: MoviesRoute,
   SearchRoute: SearchRoute,
   SeriesRoute: SeriesRoute,

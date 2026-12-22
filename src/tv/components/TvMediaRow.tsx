@@ -14,6 +14,10 @@ export interface TvCardData {
   poster: string | null;
   rating: number;
   subtitle: string;
+  tag?: string | undefined;
+  season?: number | null | undefined;
+  episode?: number | null | undefined;
+  audio?: "sub" | "dub" | null | undefined;
 }
 
 export function mediaItemToTvCard(item: MediaItem): TvCardData {
@@ -55,9 +59,26 @@ const TvPosterCard = memo(function TvPosterCard({
 
   const handleOpen = () => {
     if (item.kind === "anime") {
+      if (item.episode) {
+        void navigate({
+          to: "/tv/anime-watch/$id",
+          params: { id: String(item.id) },
+          search: { ep: item.episode, audio: item.audio ?? "sub" },
+        });
+      } else {
+        void navigate({
+          to: "/tv/anime-detail/$id",
+          params: { id: String(item.id) },
+        });
+      }
+    } else if (item.season || item.episode || item.tag) {
       void navigate({
-        to: "/tv/anime-detail/$id",
-        params: { id: String(item.id) },
+        to: "/tv/watch/$mediaType/$id",
+        params: { mediaType: item.kind, id: String(item.id) },
+        search: {
+          season: item.kind === "tv" ? (item.season ?? 1) : undefined,
+          episode: item.kind === "tv" ? (item.episode ?? 1) : undefined,
+        },
       });
     } else {
       void navigate({
@@ -103,6 +124,7 @@ const TvPosterCard = memo(function TvPosterCard({
             {item.title}
           </div>
         )}
+        {item.tag && <span className="tv-card-tag">{item.tag}</span>}
         {item.rating > 0 && <span className="tv-card-badge">★ {item.rating.toFixed(1)}</span>}
       </div>
       <div className="tv-card-body">

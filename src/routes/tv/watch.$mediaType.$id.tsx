@@ -25,6 +25,7 @@ import {
 } from "@/lib/servers";
 import { useTvFocusable } from "@/tv/focus";
 import { useTvPlayerRemote } from "@/tv/useTvPlayerRemote";
+import { useWatchHistory } from "@/lib/watch-history";
 
 export const Route = createFileRoute("/tv/watch/$mediaType/$id")({
   validateSearch: (
@@ -104,7 +105,8 @@ function TvPlayerPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isFrameLoading, setIsFrameLoading] = useState(true);
   const [blockRedirects, setBlockRedirects] = useState(true);
-  const { iframeRef, hudVisible, setHudVisible, feedback } = useTvPlayerRemote();
+  const { iframeRef, hudVisible, setHudVisible, feedback, seekBy } = useTvPlayerRemote();
+  const { recordWatch } = useWatchHistory();
 
   useEffect(() => {
     if (searchServer && isValidServerId(searchServer)) {
@@ -153,6 +155,22 @@ function TvPlayerPage() {
     const timer = window.setTimeout(() => setIsFrameLoading(false), 4500);
     return () => window.clearTimeout(timer);
   }, [embedUrl, reloadKey]);
+
+  useEffect(() => {
+    if (!detail) return;
+    void recordWatch({
+      media_id: detail.id,
+      media_type: normalizedMediaType,
+      title: detail.title,
+      poster: detail.poster,
+      backdrop: detail.backdrop,
+      rating: detail.rating,
+      year: detail.year,
+      season: isTV ? season : null,
+      episode: isTV ? episode : null,
+      audio: null,
+    });
+  }, [detail, episode, isTV, normalizedMediaType, recordWatch, season]);
 
   const canGoPrev = isTV && episode > 1;
   const canGoNext = isTV && episode < episodeCount;
@@ -285,6 +303,16 @@ function TvPlayerPage() {
               )}
             </>
           )}
+
+          <TvHudButton id="tv-player-rewind" className="tv-player-btn" onSelect={() => seekBy(-10)}>
+            <ChevronLeft style={{ width: 16, height: 16, marginRight: 4 }} />
+            -10s
+          </TvHudButton>
+
+          <TvHudButton id="tv-player-forward" className="tv-player-btn" onSelect={() => seekBy(10)}>
+            +10s
+            <ChevronRight style={{ width: 16, height: 16, marginLeft: 4 }} />
+          </TvHudButton>
 
           <TvHudButton
             id="tv-player-reload"

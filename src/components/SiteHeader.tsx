@@ -1,7 +1,8 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Clapperboard, Film, Home, Search, Sparkles, Tv, X } from "lucide-react";
+import { Clapperboard, Film, Home, Search, Sparkles, Tv, User, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/lib/auth";
 
 const links = [
   { to: "/", label: "Home", icon: Home, exact: true },
@@ -13,6 +14,7 @@ const links = [
 export function SiteHeader() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { user } = useAuth();
   const isAnimeSection = pathname.startsWith("/anime");
   const [q, setQ] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -101,6 +103,20 @@ export function SiteHeader() {
             </kbd>
           )}
         </form>
+
+        <Link
+          to="/account"
+          className="flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-white/[0.1]"
+        >
+          <User className="size-3.5 text-primary" />
+          <span className="hidden sm:inline">
+            {user
+              ? (user.user_metadata?.["full_name"] as string | undefined) ||
+                user.email?.split("@")[0] ||
+                "Account"
+              : "Sign In"}
+          </span>
+        </Link>
       </div>
 
       {/* Mobile navigation strip */}

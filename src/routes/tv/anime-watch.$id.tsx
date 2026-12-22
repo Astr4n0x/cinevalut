@@ -17,6 +17,7 @@ import { getAnimeDetail, getAnimeStream, type AnimeAudioType } from "@/lib/anime
 import { withAutoplayParam } from "@/lib/servers";
 import { useTvFocusable } from "@/tv/focus";
 import { useTvPlayerRemote } from "@/tv/useTvPlayerRemote";
+import { useWatchHistory } from "@/lib/watch-history";
 
 export const Route = createFileRoute("/tv/anime-watch/$id")({
   validateSearch: (
@@ -72,7 +73,8 @@ function TvAnimePlayerPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isFrameLoading, setIsFrameLoading] = useState(true);
   const [blockRedirects, setBlockRedirects] = useState(true);
-  const { iframeRef, hudVisible, setHudVisible, feedback } = useTvPlayerRemote();
+  const { iframeRef, hudVisible, setHudVisible, feedback, seekBy } = useTvPlayerRemote();
+  const { recordWatch } = useWatchHistory();
 
   const fetchDetail = useServerFn(getAnimeDetail);
   const fetchStream = useServerFn(getAnimeStream);
@@ -118,6 +120,22 @@ function TvAnimePlayerPage() {
     const timer = window.setTimeout(() => setIsFrameLoading(false), 4500);
     return () => window.clearTimeout(timer);
   }, [embedUrl, reloadKey]);
+
+  useEffect(() => {
+    if (!detail) return;
+    void recordWatch({
+      media_id: detail.id,
+      media_type: "anime",
+      title: detail.title,
+      poster: detail.poster,
+      backdrop: detail.backdrop,
+      rating: detail.rating,
+      year: detail.year,
+      season: null,
+      episode,
+      audio,
+    });
+  }, [audio, detail, episode, recordWatch]);
 
   const maxEp = Math.max(episode, streamData?.totalEpisodes ?? 0, detail?.episodes ?? 0, 1);
 
@@ -267,6 +285,24 @@ function TvAnimePlayerPage() {
             onSelect={() => setAudio("dub")}
           >
             DUB
+          </TvAnimeHudBtn>
+
+          <TvAnimeHudBtn
+            id="tv-anime-rewind"
+            className="tv-player-btn"
+            onSelect={() => seekBy(-10)}
+          >
+            <ChevronLeft style={{ width: 16, height: 16, marginRight: 4 }} />
+            -10s
+          </TvAnimeHudBtn>
+
+          <TvAnimeHudBtn
+            id="tv-anime-forward"
+            className="tv-player-btn"
+            onSelect={() => seekBy(10)}
+          >
+            +10s
+            <ChevronRight style={{ width: 16, height: 16, marginLeft: 4 }} />
           </TvAnimeHudBtn>
 
           <TvAnimeHudBtn

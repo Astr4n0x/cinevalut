@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { MediaRow } from "@/components/MediaRow";
+import { RecentWatchedRow } from "@/components/RecentWatchedRow";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,6 +27,7 @@ function Index() {
     <div className="pb-16">
       <HeroCarousel />
       <div className="relative z-10 -mt-4">
+        <RecentWatchedRow />
         <MediaRow title="Popular Movies" mediaType="movie" path="/movie/popular" />
         <MediaRow title="Popular Series" mediaType="tv" path="/tv/popular" />
         <MediaRow title="Top Rated Movies" mediaType="movie" path="/movie/top_rated" />

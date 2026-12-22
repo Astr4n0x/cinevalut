@@ -335,6 +335,43 @@
   font-weight: 700;
 }
 
+.tv-card-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background-color: #eab308;
+  color: #090b10;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.tv-account-card {
+  padding: 32px;
+  border-radius: 16px;
+  background-color: #111521;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tv-account-input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background-color: #090b10;
+  color: #ffffff;
+  font-size: 18px;
+}
+
+.tv-account-input[data-tv-focused="true"],
+.tv-account-input:focus {
+  border-color: #eab308;
+  outline: none;
+}
+
 .tv-card-body {
   padding: 10px 12px 12px 12px;
 }

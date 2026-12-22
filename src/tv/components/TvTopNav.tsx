@@ -1,11 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Film, Home, Search, Sparkles, Tv } from "lucide-react";
+import { Film, Home, Search, Sparkles, Tv, User } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { useTvFocusable } from "@/tv/focus";
 
 interface NavItem {
   id: string;
   label: string;
-  to: "/tv" | "/tv/movies" | "/tv/series" | "/tv/anime" | "/tv/search";
+  to: "/tv" | "/tv/movies" | "/tv/series" | "/tv/anime" | "/tv/search" | "/tv/account";
   icon: typeof Home;
   match: (path: string) => boolean;
 }
@@ -74,6 +75,19 @@ function TvNavButton({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 export function TvTopNav({ currentPath }: { currentPath: string }) {
+  const { user } = useAuth();
+  const accountItem: NavItem = {
+    id: "tv-nav-account",
+    label: user
+      ? (user.user_metadata?.["full_name"] as string | undefined) ||
+        user.email?.split("@")[0] ||
+        "Account"
+      : "Sign In",
+    to: "/tv/account",
+    icon: User,
+    match: (p) => p.startsWith("/tv/account"),
+  };
+
   return (
     <header className="tv-topnav">
       <div className="tv-brand">
@@ -85,6 +99,7 @@ export function TvTopNav({ currentPath }: { currentPath: string }) {
         {NAV_ITEMS.map((item) => (
           <TvNavButton key={item.id} item={item} active={item.match(currentPath)} />
         ))}
+        <TvNavButton item={accountItem} active={accountItem.match(currentPath)} />
       </nav>
     </header>
   );
