@@ -1,9 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Clock, Play, Sparkles, Star, Tv, User, Youtube } from "lucide-react";
+import { Bookmark, Check, Clock, Play, Sparkles, Star, Tv, User, Youtube } from "lucide-react";
 import { getAnimeDetail, type AnimeAudioType } from "@/lib/anime.functions";
+import { useWatchlist } from "@/lib/watchlist";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +26,9 @@ export const Route = createFileRoute("/anime/$id")({
 
 function AnimeDetailPage() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const fetchDetail = useServerFn(getAnimeDetail);
+  const { isSignedIn, isInWatchlist, toggleWatchlist } = useWatchlist();
   const { data, isPending, isError } = useQuery({
     queryKey: ["anime-detail", id],
     queryFn: () => fetchDetail({ data: { id: Number(id) } }),
@@ -138,6 +141,40 @@ function AnimeDetailPage() {
                 <Play className="size-4 fill-current" />
                 Watch Now
               </Link>
+            </Button>
+
+            <Button
+              type="button"
+              size="lg"
+              variant={isInWatchlist("anime", data.id) ? "default" : "secondary"}
+              className="h-12 gap-2 rounded-full border border-white/15 px-6 text-sm font-semibold"
+              onClick={() => {
+                if (!isSignedIn) {
+                  void navigate({ to: "/account" });
+                  return;
+                }
+                void toggleWatchlist({
+                  media_id: data.id,
+                  media_type: "anime",
+                  title: data.title,
+                  poster: data.poster,
+                  backdrop: data.backdrop,
+                  rating: data.rating,
+                  year: data.year,
+                });
+              }}
+            >
+              {isInWatchlist("anime", data.id) ? (
+                <>
+                  <Check className="size-4" />
+                  In Want to Watch
+                </>
+              ) : (
+                <>
+                  <Bookmark className="size-4" />
+                  Want to Watch
+                </>
+              )}
             </Button>
 
             {/* Sub / Dub audio preference */}

@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LogOut, Mail, Play, Star, Trash2, Tv, User } from "lucide-react";
+import { Bookmark, LogOut, Mail, Play, Star, Trash2, Tv, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import {
   formatSeriesEpisodeTag,
   useWatchHistory,
   type WatchHistoryItem,
 } from "@/lib/watch-history";
+import { useWatchlist, type WatchlistItem } from "@/lib/watchlist";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -36,6 +37,19 @@ function getWatchLink(item: WatchHistoryItem) {
   };
 }
 
+function getWatchlistDetailLink(item: WatchlistItem) {
+  if (item.media_type === "anime") {
+    return {
+      to: "/anime/$id" as const,
+      params: { id: String(item.media_id) },
+    };
+  }
+  return {
+    to: "/title/$mediaType/$id" as const,
+    params: { mediaType: item.media_type, id: String(item.media_id) },
+  };
+}
+
 function AccountPage() {
   const {
     user,
@@ -47,6 +61,7 @@ function AccountPage() {
     signOut,
   } = useAuth();
   const { items: history, removeWatch } = useWatchHistory();
+  const { items: watchlist, removeFromWatchlist } = useWatchlist();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [fullName, setFullName] = useState("");
@@ -313,6 +328,76 @@ function AccountPage() {
                         variant="ghost"
                         className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
                         onClick={() => void removeWatch(item.media_key)}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-12">
+        <div className="mb-4 flex items-center gap-2">
+          <Bookmark className="size-5 text-primary" />
+          <h2 className="text-xl font-bold">Want to Watch ({watchlist.length})</h2>
+        </div>
+        {watchlist.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-card/40 p-10 text-center text-sm text-muted-foreground">
+            Your Want to Watch list is empty. Open any movie, series, or anime page and click
+            &ldquo;Want to Watch&rdquo; to save it here.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {watchlist.map((item) => {
+              const detailLink = getWatchlistDetailLink(item);
+              return (
+                <div
+                  key={item.media_key}
+                  className="flex gap-4 rounded-xl border border-white/10 bg-card/60 p-3 transition-colors hover:border-primary/40"
+                >
+                  {item.poster && (
+                    <img
+                      src={item.poster}
+                      alt={item.title}
+                      className="h-28 w-20 shrink-0 rounded-lg object-cover"
+                    />
+                  )}
+                  <div className="flex min-w-0 flex-1 flex-col justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          {item.media_type}
+                        </span>
+                        {item.rating > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs text-amber-400">
+                            <Star className="size-3 fill-amber-400" />
+                            {item.rating.toFixed(1)}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-1 truncate text-base font-semibold">{item.title}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {item.year ? `${item.year} · ` : ""}
+                        Added {new Date(item.added_at).toLocaleDateString()}
+                      </p>
+                    </div>
+
+                    <div className="mt-2 flex items-center gap-2">
+                      <Link to={detailLink.to} params={detailLink.params}>
+                        <Button size="sm" className="h-7 gap-1.5 text-xs">
+                          <Play className="size-3 fill-current" />
+                          View Title
+                        </Button>
+                      </Link>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                        onClick={() => void removeFromWatchlist(item.media_key)}
                       >
                         <Trash2 className="size-3.5" />
                       </Button>

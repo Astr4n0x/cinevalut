@@ -2,6 +2,8 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { LogOut, Mail, User } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useWatchlist } from "@/lib/watchlist";
+import { TvStaticRow, type TvCardData } from "@/tv/components/TvMediaRow";
 import { useTvFocusable } from "@/tv/focus";
 
 export const Route = createFileRoute("/tv/account")({
@@ -82,6 +84,7 @@ function TvAccountPage() {
     signInWithGoogle,
     signOut,
   } = useAuth();
+  const { items: watchlist } = useWatchlist();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [fullName, setFullName] = useState("");
@@ -131,50 +134,77 @@ function TvAccountPage() {
       user.email?.split("@")[0] ||
       "Member";
 
+    const watchlistCards: TvCardData[] = watchlist.map((item) => ({
+      key: `wl-${item.media_key}`,
+      id: item.media_id,
+      kind: item.media_type,
+      title: item.title,
+      poster: item.poster,
+      rating: item.rating,
+      subtitle: [
+        item.year,
+        item.media_type === "tv" ? "Series" : item.media_type === "anime" ? "Anime" : "Movie",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }));
+
     return (
-      <div style={{ padding: "120px 56px 64px 56px", maxWidth: 820 }}>
-        <div className="tv-account-card">
-          <div style={{ display: "flex", alignItems: "center", marginBottom: 24 }}>
-            <div
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: "50%",
-                backgroundColor: "rgba(234, 179, 8, 0.2)",
-                color: "#fde047",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 28,
-                fontWeight: 800,
-                marginRight: 20,
+      <div style={{ padding: "110px 0 64px 0" }}>
+        <div style={{ padding: "0 56px", maxWidth: 820 }}>
+          <div className="tv-account-card">
+            <div style={{ display: "flex", alignItems: "center", marginBottom: 24 }}>
+              <div
+                style={{
+                  width: 68,
+                  height: 68,
+                  borderRadius: "50%",
+                  backgroundColor: "rgba(234, 179, 8, 0.2)",
+                  color: "#fde047",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 28,
+                  fontWeight: 800,
+                  marginRight: 20,
+                }}
+              >
+                {displayName.slice(0, 1).toUpperCase()}
+              </div>
+              <div>
+                <h1 style={{ margin: 0, fontSize: 34, fontWeight: 800 }}>{displayName}</h1>
+                <p style={{ margin: "4px 0 0 0", fontSize: 18, color: "#94a3b8" }}>{user.email}</p>
+              </div>
+            </div>
+
+            <p style={{ margin: "0 0 28px 0", fontSize: 17, color: "#cbd5e1" }}>
+              Your Recently Watched movies, series (with Season &amp; Episode tags), and anime are
+              automatically saved to your account.
+            </p>
+
+            <TvAccountBtn
+              id="tv-account-signout"
+              className="tv-btn tv-btn-secondary"
+              autoFocus
+              onSelect={() => {
+                void signOut();
               }}
             >
-              {displayName.slice(0, 1).toUpperCase()}
-            </div>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 34, fontWeight: 800 }}>{displayName}</h1>
-              <p style={{ margin: "4px 0 0 0", fontSize: 18, color: "#94a3b8" }}>{user.email}</p>
-            </div>
+              <LogOut className="tv-btn-icon" />
+              <span>Sign Out</span>
+            </TvAccountBtn>
           </div>
-
-          <p style={{ margin: "0 0 28px 0", fontSize: 17, color: "#cbd5e1" }}>
-            Your Recently Watched movies, series (with Season &amp; Episode tags), and anime are
-            automatically saved to your account and appear at the top of the Home screen.
-          </p>
-
-          <TvAccountBtn
-            id="tv-account-signout"
-            className="tv-btn tv-btn-secondary"
-            autoFocus
-            onSelect={() => {
-              void signOut();
-            }}
-          >
-            <LogOut className="tv-btn-icon" />
-            <span>Sign Out</span>
-          </TvAccountBtn>
         </div>
+
+        {watchlistCards.length > 0 && (
+          <div style={{ marginTop: 24 }}>
+            <TvStaticRow
+              rowId="tv-account-watchlist"
+              title={`Want to Watch (${watchlistCards.length})`}
+              items={watchlistCards}
+            />
+          </div>
+        )}
       </div>
     );
   }

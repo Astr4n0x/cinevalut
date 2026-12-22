@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Play, Star } from "lucide-react";
+import { ArrowLeft, Bookmark, Check, Play, Star } from "lucide-react";
 import { getAnimeDetail } from "@/lib/anime.functions";
+import { useWatchlist } from "@/lib/watchlist";
 import { useTvFocusable } from "@/tv/focus";
 
 export const Route = createFileRoute("/tv/anime-detail/$id")({
@@ -41,6 +42,7 @@ function TvAnimeDetailPage() {
   const navigate = useNavigate();
   const idNum = Number(id);
   const fetchDetail = useServerFn(getAnimeDetail);
+  const { isSignedIn, isInWatchlist, toggleWatchlist } = useWatchlist();
 
   const { data, isPending, isError } = useQuery({
     queryKey: ["tv-anime-detail", id],
@@ -157,6 +159,38 @@ function TvAnimeDetailPage() {
               >
                 <Play className="tv-btn-icon" />
                 <span>Watch Dub (Ep 1)</span>
+              </TvAnimeDetailBtn>
+
+              <TvAnimeDetailBtn
+                id="tv-anime-watchlist"
+                className={`tv-btn ${isInWatchlist("anime", data.id) ? "tv-btn-primary" : "tv-btn-secondary"}`}
+                onSelect={() => {
+                  if (!isSignedIn) {
+                    void navigate({ to: "/tv/account" });
+                    return;
+                  }
+                  void toggleWatchlist({
+                    media_id: data.id,
+                    media_type: "anime",
+                    title: data.title,
+                    poster: data.poster,
+                    backdrop: data.backdrop,
+                    rating: data.rating,
+                    year: data.year,
+                  });
+                }}
+              >
+                {isInWatchlist("anime", data.id) ? (
+                  <>
+                    <Check className="tv-btn-icon" style={{ color: "#090b10" }} />
+                    <span>In Want to Watch</span>
+                  </>
+                ) : (
+                  <>
+                    <Bookmark className="tv-btn-icon" />
+                    <span>Want to Watch</span>
+                  </>
+                )}
               </TvAnimeDetailBtn>
 
               <TvAnimeDetailBtn

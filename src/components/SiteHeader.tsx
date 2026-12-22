@@ -39,7 +39,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-background/75 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-[1600px] items-center gap-4 px-4 py-3 md:gap-8 md:px-8">
+      <div className="mx-auto flex max-w-[1600px] items-center gap-2.5 px-3 py-3 sm:gap-4 sm:px-4 md:gap-8 md:px-8">
         <Link to="/" className="group flex shrink-0 items-center gap-2.5">
           <div className="flex size-9 items-center justify-center rounded-xl bg-primary/15 ring-1 ring-primary/30 transition-all group-hover:bg-primary/25 group-hover:ring-primary/50">
             <Clapperboard className="size-4.5 text-primary" />
@@ -67,7 +67,7 @@ export function SiteHeader() {
         </nav>
 
         <form
-          className="relative ml-auto w-full max-w-[220px] sm:max-w-xs"
+          className="relative ml-auto min-w-0 flex-1 sm:max-w-xs"
           onSubmit={(e) => {
             e.preventDefault();
             const trimmed = q.trim();
@@ -86,7 +86,7 @@ export function SiteHeader() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={isAnimeSection ? "Search anime..." : "Search movies, series..."}
             aria-label={isAnimeSection ? "Search anime" : "Search movies and series"}
-            className="h-9 rounded-full border-white/10 bg-white/[0.04] pl-9 pr-14 text-sm placeholder:text-muted-foreground/70 focus-visible:border-primary/60 focus-visible:bg-white/[0.07]"
+            className="h-9 w-full rounded-full border-white/10 bg-white/[0.04] pl-9 pr-8 text-sm placeholder:text-muted-foreground/70 focus-visible:border-primary/60 focus-visible:bg-white/[0.07] sm:pr-14"
           />
           {q ? (
             <button

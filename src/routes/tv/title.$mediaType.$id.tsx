@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Play, Server, Star } from "lucide-react";
+import { ArrowLeft, Bookmark, Check, Play, Server, Star } from "lucide-react";
 import { getDetail, getTvSeasons } from "@/lib/tmdb.functions";
+import { useWatchlist } from "@/lib/watchlist";
 import {
   DEFAULT_SERVER_ID,
   EMBED_SERVERS,
@@ -66,6 +67,7 @@ function TvTitleDetailPage() {
 
   const [selectedServer, setSelectedServer] = useState(DEFAULT_SERVER_ID);
   const [selectedSeason, setSelectedSeason] = useState(1);
+  const { isSignedIn, isInWatchlist, toggleWatchlist } = useWatchlist();
 
   useEffect(() => {
     try {
@@ -176,6 +178,38 @@ function TvTitleDetailPage() {
               >
                 <Play className="tv-btn-icon" style={{ fill: "#090b10" }} />
                 <span>{isTV ? `Watch S${selectedSeason} E1` : "Watch Now"}</span>
+              </TvFocusableButton>
+
+              <TvFocusableButton
+                id="tv-detail-watchlist"
+                className={`tv-btn ${isInWatchlist(normalizedMediaType, data.id) ? "tv-btn-primary" : "tv-btn-secondary"}`}
+                onSelect={() => {
+                  if (!isSignedIn) {
+                    void navigate({ to: "/tv/account" });
+                    return;
+                  }
+                  void toggleWatchlist({
+                    media_id: data.id,
+                    media_type: normalizedMediaType,
+                    title: data.title,
+                    poster: data.poster,
+                    backdrop: data.backdrop,
+                    rating: data.rating,
+                    year: data.year,
+                  });
+                }}
+              >
+                {isInWatchlist(normalizedMediaType, data.id) ? (
+                  <>
+                    <Check className="tv-btn-icon" style={{ color: "#090b10" }} />
+                    <span>In Want to Watch</span>
+                  </>
+                ) : (
+                  <>
+                    <Bookmark className="tv-btn-icon" />
+                    <span>Want to Watch</span>
+                  </>
+                )}
               </TvFocusableButton>
 
               <TvFocusableButton

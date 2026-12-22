@@ -1,9 +1,22 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { ChevronDown, Clock, Film, Play, Server, Star, Tv, User, Youtube } from "lucide-react";
+import {
+  Bookmark,
+  Check,
+  ChevronDown,
+  Clock,
+  Film,
+  Play,
+  Server,
+  Star,
+  Tv,
+  User,
+  Youtube,
+} from "lucide-react";
 import { getDetail } from "@/lib/tmdb.functions";
+import { useWatchlist } from "@/lib/watchlist";
 import {
   DEFAULT_SERVER_ID,
   EMBED_SERVERS,
@@ -31,7 +44,9 @@ export const Route = createFileRoute("/title/$mediaType/$id")({
 
 function DetailPage() {
   const { mediaType, id } = Route.useParams();
+  const navigate = useNavigate();
   const fetchDetail = useServerFn(getDetail);
+  const { isSignedIn, isInWatchlist, toggleWatchlist } = useWatchlist();
   const { data, isPending, isError } = useQuery({
     queryKey: ["detail", mediaType, id],
     queryFn: () =>
@@ -157,6 +172,40 @@ function DetailPage() {
                 <Play className="size-4 fill-current" />
                 Watch Now
               </Link>
+            </Button>
+
+            <Button
+              type="button"
+              size="lg"
+              variant={isInWatchlist(data.mediaType, data.id) ? "default" : "secondary"}
+              className="h-12 gap-2 rounded-full border border-white/15 px-6 text-sm font-semibold"
+              onClick={() => {
+                if (!isSignedIn) {
+                  void navigate({ to: "/account" });
+                  return;
+                }
+                void toggleWatchlist({
+                  media_id: data.id,
+                  media_type: data.mediaType,
+                  title: data.title,
+                  poster: data.poster,
+                  backdrop: data.backdrop,
+                  rating: data.rating,
+                  year: data.year,
+                });
+              }}
+            >
+              {isInWatchlist(data.mediaType, data.id) ? (
+                <>
+                  <Check className="size-4" />
+                  In Want to Watch
+                </>
+              ) : (
+                <>
+                  <Bookmark className="size-4" />
+                  Want to Watch
+                </>
+              )}
             </Button>
 
             {/* Server selector before launching player */}
