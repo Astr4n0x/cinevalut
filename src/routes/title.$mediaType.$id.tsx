@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Download,
   Film,
   Play,
   Server,
@@ -21,6 +22,7 @@ import {
   DEFAULT_SERVER_ID,
   EMBED_SERVERS,
   SERVER_STORAGE_KEY,
+  buildDownloadUrl,
   isValidServerId,
 } from "@/lib/servers";
 import { Badge } from "@/components/ui/badge";
@@ -225,6 +227,26 @@ function DetailPage() {
               </select>
               <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
+
+            {/* Download — opens VidVault external downloader */}
+            <Button
+              asChild
+              size="lg"
+              variant="secondary"
+              className="h-12 gap-2 rounded-full border border-white/15 bg-white/[0.08] px-6 hover:bg-white/[0.15]"
+            >
+              <a
+                href={buildDownloadUrl({
+                  mediaType: data.mediaType === "tv" ? "tv" : "movie",
+                  id: String(data.id),
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Download className="size-4" />
+                Download
+              </a>
+            </Button>
 
             {/* Trailer — opens YouTube */}
             {data.trailerUrl && (

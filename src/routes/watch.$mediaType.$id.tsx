@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   Info,
   Loader2,
   Maximize2,
@@ -24,6 +25,7 @@ import {
   DEFAULT_SERVER_ID,
   EMBED_SERVERS,
   SERVER_STORAGE_KEY,
+  buildDownloadUrl,
   getEmbedServer,
   isValidServerId,
   type MediaKind,
@@ -371,6 +373,28 @@ function PlayerPage() {
                       Shield Off
                     </>
                   )}
+                </Button>
+
+                <Button
+                  asChild
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  title="Download via VidVault"
+                >
+                  <a
+                    href={buildDownloadUrl({
+                      mediaType: normalizedMediaType,
+                      id,
+                      season,
+                      episode,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download className="size-3.5" />
+                    Download
+                  </a>
                 </Button>
 
                 <Button
