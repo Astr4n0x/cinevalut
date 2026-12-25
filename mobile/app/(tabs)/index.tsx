@@ -1,5 +1,4 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ContinueWatchingRow } from "@/components/ContinueWatchingRow";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { MediaRow } from "@/components/MediaRow";
 import { Colors } from "@/lib/theme";
@@ -19,7 +18,6 @@ export default function HomeScreen() {
 
       <HeroCarousel />
 
-      <ContinueWatchingRow />
       <MediaRow title="Popular Movies" mediaType="movie" path="/movie/popular" />
       <MediaRow title="Popular Series" mediaType="tv" path="/tv/popular" />
       <MediaRow title="Top Rated Movies" mediaType="movie" path="/movie/top_rated" />

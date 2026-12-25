@@ -125,8 +125,10 @@ export default function TitleDetailScreen() {
               })
             }
           >
-            <Ionicons name="play" size={18} color={Colors.primaryForeground} />
-            <Text style={styles.playBtnText}>Watch Now</Text>
+            <Ionicons name="play" size={16} color={Colors.primaryForeground} />
+            <Text numberOfLines={1} style={styles.playBtnText}>
+              Watch Now
+            </Text>
           </Pressable>
 
           <Pressable
@@ -135,16 +137,19 @@ export default function TitleDetailScreen() {
           >
             <Ionicons
               name={saved ? "bookmark" : "bookmark-outline"}
-              size={18}
+              size={17}
               color={saved ? Colors.primary : Colors.text}
             />
-            <Text style={[styles.secondaryBtnText, saved && { color: Colors.primary }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.secondaryBtnText, saved && { color: Colors.primary }]}
+            >
               {saved ? "Saved" : "Watchlist"}
             </Text>
           </Pressable>
 
           <Pressable
-            style={styles.secondaryBtn}
+            style={styles.iconBtn}
             onPress={() =>
               void WebBrowser.openBrowserAsync(
                 buildDownloadUrl({ mediaType: normalizedType, id: String(detail.id) }),
@@ -156,7 +161,7 @@ export default function TitleDetailScreen() {
 
           {detail.trailerUrl && (
             <Pressable
-              style={styles.secondaryBtn}
+              style={styles.iconBtn}
               onPress={() => void Linking.openURL(detail.trailerUrl!)}
             >
               <Ionicons name="logo-youtube" size={18} color={Colors.accent} />
@@ -274,34 +279,46 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     marginTop: 18,
   },
   playBtn: {
     flex: 1,
+    minWidth: 124,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
     backgroundColor: Colors.primary,
-    height: 46,
+    paddingHorizontal: 12,
+    height: 44,
     borderRadius: 12,
   },
   playBtnText: {
     color: Colors.primaryForeground,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "800",
   },
   secondaryBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 5,
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    paddingHorizontal: 14,
-    height: 46,
+    paddingHorizontal: 11,
+    height: 44,
+    borderRadius: 12,
+  },
+  iconBtn: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    width: 44,
+    height: 44,
     borderRadius: 12,
   },
   savedBtn: {
@@ -309,7 +326,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: Colors.text,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700",
   },
   overview: {

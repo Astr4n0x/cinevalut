@@ -12,6 +12,54 @@ interface EmbedPlayerProps {
 
 const SANDBOX_BASE_URL = "https://cinevalut-ashy.vercel.app";
 
+const OVERLAY_PASSTHROUGH_JS = `
+(function() {
+  function isTransparentOverlay(el) {
+    if (!el || !el.tagName) return false;
+    var tag = el.tagName.toUpperCase();
+    if (tag === 'VIDEO' || tag === 'BUTTON' || tag === 'INPUT' || tag === 'SVG' || tag === 'PATH' || tag === 'CANVAS') {
+      return false;
+    }
+    var role = el.getAttribute && el.getAttribute('role');
+    if (role === 'button' || role === 'slider') return false;
+
+    var rect = el.getBoundingClientRect();
+    var vw = window.innerWidth || 1;
+    var vh = window.innerHeight || 1;
+    var coversViewport = rect.width >= vw * 0.65 && rect.height >= vh * 0.65;
+    if (!coversViewport) return false;
+
+    if (tag === 'A' && (el.getAttribute('target') || '').toLowerCase() === '_blank') {
+      return true;
+    }
+
+    if (el.children && el.children.length === 0) {
+      var style = window.getComputedStyle(el);
+      var bg = style.backgroundColor || '';
+      var isTransparent = bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)' || style.opacity === '0';
+      var isPositioned = style.position === 'fixed' || style.position === 'absolute';
+      if (isTransparent && isPositioned && style.backgroundImage === 'none') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function passThroughOverlay(e) {
+    var el = e.target;
+    if (isTransparentOverlay(el)) {
+      el.style.pointerEvents = 'none';
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
+  document.addEventListener('touchstart', passThroughOverlay, true);
+  document.addEventListener('pointerdown', passThroughOverlay, true);
+})();
+true;
+`;
+
 function escapeHtmlAttr(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -87,6 +135,11 @@ export function EmbedPlayer({
           domStorageEnabled
           setSupportMultipleWindows={!blockRedirects}
           javaScriptCanOpenWindowsAutomatically={!blockRedirects}
+          injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
+          injectedJavaScriptForMainFrameOnly={false}
+          injectedJavaScriptBeforeContentLoaded={
+            blockRedirects ? OVERLAY_PASSTHROUGH_JS : undefined
+          }
           onLoadStart={() => setLoading(true)}
           onLoadEnd={() => setLoading(false)}
           onShouldStartLoadWithRequest={(req) => {

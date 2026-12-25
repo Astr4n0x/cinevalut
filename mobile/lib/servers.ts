@@ -49,16 +49,6 @@ export const EMBED_SERVERS: readonly [EmbedServer, ...EmbedServer[]] = [
         : `https://videasy.xyz/embed/movie/${id}`,
   },
   {
-    id: "vidfast",
-    name: "VidFast",
-    host: "vidfast.vc",
-    description: "Low-latency edge CDN",
-    buildUrl: ({ mediaType, id, season = 1, episode = 1 }) =>
-      mediaType === "tv"
-        ? `https://vidfast.vc/tv/${id}/${season}/${episode}`
-        : `https://vidfast.vc/movie/${id}`,
-  },
-  {
     id: "2embed",
     name: "2Embed",
     host: "2embed.cc",
@@ -77,26 +67,6 @@ export const EMBED_SERVERS: readonly [EmbedServer, ...EmbedServer[]] = [
       mediaType === "tv"
         ? `https://web.screenscape.fun/embed?tmdb=${id}&type=tv&season=${season}&episode=${episode}`
         : `https://web.screenscape.fun/embed?tmdb=${id}&type=movie`,
-  },
-  {
-    id: "autoembed",
-    name: "AutoEmbed",
-    host: "autoembed.sbs",
-    description: "Pro multi-source player",
-    buildUrl: ({ mediaType, id, season = 1, episode = 1 }) =>
-      mediaType === "tv"
-        ? `https://autoembed.sbs/embed/tv/${id}/${season}/${episode}`
-        : `https://autoembed.sbs/embed/movie/${id}`,
-  },
-  {
-    id: "cinevo",
-    name: "Cinevo",
-    host: "embed.cinevo.us",
-    description: "Fast TMDB stream mirror",
-    buildUrl: ({ mediaType, id, season = 1, episode = 1 }) =>
-      mediaType === "tv"
-        ? `https://embed.cinevo.us/tv/${id}/${season}/${episode}`
-        : `https://embed.cinevo.us/movie/${id}`,
   },
   {
     id: "bingeapi",
